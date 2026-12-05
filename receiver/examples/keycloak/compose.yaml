@@ -15,7 +15,7 @@ name: quarkus-openid-ssf-examples
 
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.0
+    image: quay.io/keycloak/keycloak:26.8.2-3
     command:
       - start-dev
       # SSF is an experimental feature of Keycloak
