@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.8.0 (unreleased)
+## 0.8.0
+
+easyssf 0.8.0: a release of maintenance. The protocol behaviour, the API, the
+properties and the database tables are those of 0.7.0.
+
+### Changed
+
+- The extension is built and tested against easyssf 0.8.0 (was 0.7.0) and
+  Quarkus 3.27.6.1 (was 3.27.6).
+- The Keycloak of the examples is 26.8.2-3 (was 26.8.0).
 
 ## 0.7.0
 
