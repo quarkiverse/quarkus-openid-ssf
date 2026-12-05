@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.9.0 (unreleased)
+
 ## 0.8.0
 
 easyssf 0.8.0: a release of maintenance. The protocol behaviour, the API, the
