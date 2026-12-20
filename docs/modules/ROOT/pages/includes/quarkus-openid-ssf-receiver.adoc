@@ -164,6 +164,32 @@ endif::add-copy-button-to-env-var[]
 |string
 |
 
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-subject-issuers]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-subject-issuers[`quarkus.openid-ssf.receiver.subject-issuers`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.subject-issuers+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".subject-issuers`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".subject-issuers+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+Issuers the transmitter is responsible for besides its own: its events only take effect on the sessions and access tokens of users of its own issuer, of the `iss` of its SETs and of these issuers. To set when the transmitter is not the identity provider that issues the tokens, an SSF service next to it for instance; the handlers of easyssf that end sessions and revoke tokens (`SsfSessionTerminationEventHandler`, `SsfTokenRevocationEventHandler`) ignore its events otherwise. A handler of the application reads them with `SsfEventContext.subjectIssuers()`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_SUBJECT_ISSUERS+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_SUBJECT_ISSUERS+++`
+endif::add-copy-button-to-env-var[]
+--
+|list of string
+|
+
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-stream-management]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-stream-management[`quarkus.openid-ssf.receiver.stream-management`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.receiver.stream-management+++[]
@@ -333,7 +359,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-URL under which the transmitter reaches the push endpoint of this application, advertised as `delivery.endpoint_url` of a stream managed by the receiver. Required with `stream-management=RECEIVER` and PUSH delivery.
+URL under which the transmitter reaches the push endpoint of this application, advertised as `delivery.endpoint_url` of a stream managed by the receiver. Required with `stream-management=RECEIVER` and PUSH delivery. With `push.endpoints=per-transmitter` it is the URL of the endpoint of this transmitter, which ends with its name.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -528,6 +554,32 @@ endif::add-copy-button-to-env-var[]
 |int
 |`+++100+++`
 
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-poll-allow-empty-response]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-poll-allow-empty-response[`quarkus.openid-ssf.receiver.poll.allow-empty-response`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.poll.allow-empty-response+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".poll.allow-empty-response`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".poll.allow-empty-response+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+Whether a poll response with an empty body or without the `sets` member counts as a response without SETs. RFC 8936 requires an empty `sets` object, so such an answer fails the poll by default, like a failed request. For a transmitter that does not follow the RFC there; the first such answer is logged with a warning. A `sets` that is not a JSON object fails the poll in any case.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_POLL_ALLOW_EMPTY_RESPONSE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_POLL_ALLOW_EMPTY_RESPONSE+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-poll-rate-limit-fallback-backoff]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-poll-rate-limit-fallback-backoff[`quarkus.openid-ssf.receiver.poll.rate-limit.fallback-backoff`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.receiver.poll.rate-limit.fallback-backoff+++[]
@@ -645,7 +697,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-JWS algorithms accepted for SET signatures. Only asymmetric signature algorithms are allowed. A SET signed with another algorithm is rejected.
+JWS algorithms accepted for SET signatures. Only asymmetric signature algorithms are allowed. A SET signed with another algorithm is rejected. The default is the one of easyssf (`NimbusSsfSetVerifier.DEFAULT_ACCEPTED_ALGORITHMS`); set `RS256` for the behaviour before 0.9.0. Algorithms on 256-bit elliptic curves (`ES256`, `ES256K`, `EdDSA`, `Ed25519`) are accepted when listed, with a warning, as they are being deprecated for JOSE.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -656,7 +708,7 @@ Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_SET_VALIDATION_ACCEPTED_AL
 endif::add-copy-button-to-env-var[]
 --
 |list of string
-|`+++RS256+++`
+|`+++RS256+++`, `+++RS384+++`, `+++RS512+++`, `+++PS256+++`, `+++PS384+++`, `+++PS512+++`, `+++ES384+++`, `+++ES512+++`
 
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-min-rsa-key-size]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-min-rsa-key-size[`quarkus.openid-ssf.receiver.set-validation.min-rsa-key-size`]##
 ifdef::add-copy-button-to-config-props[]
@@ -801,7 +853,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Token endpoint to obtain access tokens from with the client credentials grant. Setting it activates this provider.
+Token endpoint to obtain access tokens from with the client credentials grant. Setting it activates this provider. It must use `https` (`http` on loopback addresses only, or with `allow-insecure-http`), as the client secret or assertion is sent to it.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -827,7 +879,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Client id of this receiver.
+Client id of this receiver. Optional with `client-auth-method=client-assertion`, for an authorization server that tells the client by the assertion alone.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -853,7 +905,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Client secret of this receiver.
+Client secret of this receiver, for the client authentication methods `basic` and `post`.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -905,7 +957,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-How the client authenticates at the token endpoint: `basic` (`client_secret_basic`, the default) or `post` (`client_secret_post`, credentials in the form body).
+How the client authenticates at the token endpoint: `basic` (`client_secret_basic`, the default), `post` (`client_secret_post`, credentials in the form body), `private-key-jwt` with a JWT signed with the key of `private-key-jwt.private-key` (`private_key_jwt`), `client-assertion` with a JWT of the platform, read from `client-assertion.file` or provided by a `SsfClientAssertionProvider` bean (RFC 7523, section 2.2), or `tls-client-auth` with the client certificate of the TLS configuration `quarkus.openid-ssf.receiver.http.tls-configuration-name` (`tls_client_auth` and `self_signed_tls_client_auth` of RFC 8705).
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -915,8 +967,164 @@ ifndef::add-copy-button-to-env-var[]
 Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_CLIENT_AUTH_METHOD+++`
 endif::add-copy-button-to-env-var[]
 --
-a|`basic`, `post`
+a|`basic`, `post`, `private-key-jwt`, `client-assertion`, `tls-client-auth`
 |`+++basic+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-private-key]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-private-key[`quarkus.openid-ssf.receiver.oauth2.private-key-jwt.private-key`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.oauth2.private-key-jwt.private-key+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.private-key`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.private-key+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+Private key of this receiver to sign the JWT with, an RSA or EC key in PEM format (PKCS++#++8, `-----BEGIN PRIVATE KEY-----` or `-----BEGIN ENCRYPTED PRIVATE KEY-----`): the path of a file, a resource of the application (`classpath:receiver.key`) or the PEM content itself.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_PRIVATE_KEY+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_PRIVATE_KEY+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-private-key-password]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-private-key-password[`quarkus.openid-ssf.receiver.oauth2.private-key-jwt.private-key-password`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.oauth2.private-key-jwt.private-key-password+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.private-key-password`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.private-key-password+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+Password of the private key, if it is encrypted.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_PRIVATE_KEY_PASSWORD+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_PRIVATE_KEY_PASSWORD+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-key-id]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-key-id[`quarkus.openid-ssf.receiver.oauth2.private-key-jwt.key-id`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.oauth2.private-key-jwt.key-id+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.key-id`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.key-id+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+Key id (`kid`) of the JWT, by which the authorization server picks the key from the JWK Set of the client. None is sent when not set.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_KEY_ID+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_KEY_ID+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-algorithm]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-algorithm[`quarkus.openid-ssf.receiver.oauth2.private-key-jwt.algorithm`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.oauth2.private-key-jwt.algorithm+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.algorithm`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.algorithm+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+JWS algorithm of the JWT. When not set: `RS256` for an RSA key, `ES256`, `ES384` or `ES512` by the curve of an EC key.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_ALGORITHM+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_ALGORITHM+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-audience]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-private-key-jwt-audience[`quarkus.openid-ssf.receiver.oauth2.private-key-jwt.audience`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.oauth2.private-key-jwt.audience+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.audience`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".oauth2.private-key-jwt.audience+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+Audience (`aud`) of the JWT, for an authorization server that expects its issuer there. The token endpoint when not set.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_AUDIENCE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_PRIVATE_KEY_JWT_AUDIENCE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-client-assertion-file]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-client-assertion-file[`quarkus.openid-ssf.receiver.oauth2.client-assertion.file`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.oauth2.client-assertion.file+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".oauth2.client-assertion.file`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".oauth2.client-assertion.file+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+File that holds the JWT, such as the projected service account token of a Kubernetes pod. It is read with every token request, so a token the platform renews is picked up. Takes precedence over a `SsfClientAssertionProvider` bean.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_CLIENT_ASSERTION_FILE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_OAUTH2_CLIENT_ASSERTION_FILE+++`
+endif::add-copy-button-to-env-var[]
+--
+|path
+|
 
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-additional-params-parameter]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-oauth2-additional-params-parameter[`quarkus.openid-ssf.receiver.oauth2.additional-params."parameter"`]##
 ifdef::add-copy-button-to-config-props[]
@@ -1094,6 +1302,27 @@ endif::add-copy-button-to-env-var[]
 |string
 |`+++/ssf/push+++`
 
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoints]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoints[`quarkus.openid-ssf.receiver.push.endpoints`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.push.endpoints+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Which push endpoints to expose: `shared`, one for all transmitters at the endpoint path, which the issuer of a SET tells apart; `per-transmitter`, one for each transmitter that delivers by PUSH at the endpoint path followed by its name (`/ssf/push/default`, `/ssf/push/<name>`), that only accepts the SETs of that transmitter and checks its `push.expected-auth-header` before the body is read; or `both`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINTS+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINTS+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`shared`, `per-transmitter`, `both`
+|`+++shared+++`
+
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-connect-timeout]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-connect-timeout[`quarkus.openid-ssf.receiver.http.connect-timeout`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.receiver.http.connect-timeout+++[]
@@ -1177,6 +1406,27 @@ endif::add-copy-button-to-env-var[]
 --
 |MemorySize link:#memory-size-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the MemorySize format]]
 |`+++4M+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-tls-configuration-name]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-tls-configuration-name[`quarkus.openid-ssf.receiver.http.tls-configuration-name`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.http.tls-configuration-name+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Name of the TLS configuration (`quarkus.tls.<name>.++*++`) for calls to the transmitters and to the token endpoint: its trust store and, for mutual TLS (RFC 8705, `oauth2.client-auth-method=tls-client-auth` and certificate-bound access tokens), its key store with the client certificate of this receiver. The defaults of the JDK are used when not set.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_TLS_CONFIGURATION_NAME+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_TLS_CONFIGURATION_NAME+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
 
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-enabled]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-enabled[`quarkus.openid-ssf.receiver.dedup.enabled`]##
 ifdef::add-copy-button-to-config-props[]

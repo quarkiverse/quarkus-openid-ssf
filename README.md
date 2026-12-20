@@ -36,21 +36,24 @@ native image support.
   (optionally the database) until a request carried them, error reports,
   `Retry-After` handling, a manual `pollNow()`.
 - Verifies every SET: JWS signature against the transmitter's JWK Set, `typ`
-  header, `iss` / `iat` / `jti` / `aud` / `events` per RFC 8417. RS256-only with
-  a 2048-bit minimum RSA key by default (CAEP Interop Profile), both tunable.
+  header, `iss` / `iat` / `jti` / `aud` / `events` per RFC 8417. By default
+  the RSA signature algorithms and `ES384` / `ES512` with a 2048-bit minimum RSA
+  key, both tunable.
 - Manages the stream of the receiver: **`RECEIVER`** (default) looks the stream
   up at the transmitter on startup and creates or updates it, with retries in
   the background; **`TRANSMITTER`** uses a stream an operator created.
 - Validates stream verification events against the state the receiver sent.
 - Receives from **several transmitters**, each with its own settings, selected
-  by the issuer of a SET.
+  by the issuer of a SET or by a push endpoint of its own. The events of a
+  transmitter only take effect for the issuers it is responsible for.
 - Exposes the stream management API (SSF section 8.1): configuration, status,
   subjects, verification.
 - Optional: Micrometer metrics, a SmallRye Health wellness check, JDBC stores
   (processed SETs, pending poll acknowledgements) over the default Agroal
   datasource so that several instances share them, a Dev UI.
 - Outbound auth: static bearer token, OAuth2 `client_credentials` (no extra
-  dependency), `quarkus-oidc-client`, or none.
+  dependency) with a secret, `private_key_jwt`, a JWT of the platform or mutual
+  TLS, `quarkus-oidc-client`, or none.
 
 ## Layout
 
@@ -191,8 +194,31 @@ quarkus.openid-ssf.receiver.keycloak.oauth2.client-secret=${KEYCLOAK_SECRET}
 ```
 
 The name of the transmitter is the `transmitter` tag of the metrics. The push
-endpoint, HTTP client, de-duplication and event aliases are shared by all
-transmitters.
+endpoint (unless `push.endpoints` gives every transmitter one of its own, see
+[Delivery: PUSH](#delivery-push)), HTTP client, de-duplication and event aliases
+are shared by all transmitters.
+
+### Which users a transmitter may speak for
+
+The signature of a SET proves who sent it, not that the sender is responsible
+for the subject. A transmitter is responsible for its own issuer, the `iss` of
+its SETs: the handlers of easyssf that end sessions and revoke tokens
+(`SsfSessionTerminationEventHandler`, `SsfTokenRevocationEventHandler`) ignore
+an event whose subject names another issuer, and match a subject that names
+none (an email address, a session identifier) within the issuers of the
+transmitter. This matters as soon as there is more than one transmitter, the
+identity providers of the tenants of an application for instance. A transmitter
+that is not the issuer of the tokens and sessions, an SSF service next to the
+identity provider, has to be given that issuer, or its events are ignored:
+
+```properties
+quarkus.openid-ssf.receiver.subject-issuers=https://id.example/realms/prod
+```
+
+Handlers of the application find the issuers in `eventContext.subjectIssuers()`.
+A `SsfSessionTerminator` of the application implements
+`terminateSessions(subject, issuers)` and passes the issuers to
+`SsfSubjectClaimsMatcher.matches`.
 
 ## Stream management
 
@@ -289,7 +315,20 @@ files in a changelog the same way.
 
 The push endpoint defaults to `POST /ssf/push`, relative to
 `quarkus.http.root-path`; override with `quarkus.openid-ssf.receiver.push.endpoint-path`.
-A SET is verified and handled before the response:
+`quarkus.openid-ssf.receiver.push.endpoints` decides which endpoints there are:
+
+| `push.endpoints` | Endpoints |
+|---|---|
+| `shared` (default) | One for all transmitters at the endpoint path; the issuer of a SET tells its transmitter. |
+| `per-transmitter` | One for each transmitter that pushes, at the endpoint path followed by its name: `/ssf/push/default`, `/ssf/push/<name>`. It only accepts the SETs of that transmitter (another one's are rejected as `invalid_issuer`), and another name is answered with `404`. `push.delivery-endpoint-url` of a stream the receiver manages has to name it. |
+| `both` | The shared endpoint and the ones per transmitter. |
+
+The `Authorization` header is checked before the body is read, so that only
+the transmitter makes the endpoint read a SET: always at the endpoint of a
+transmitter, and at the shared one of a receiver with a single transmitter.
+With several transmitters the shared endpoint has to read the SET first, as its
+issuer tells which header to expect. A SET is verified and handled before the
+response:
 
 | Condition | Response |
 |---|---|
@@ -323,6 +362,7 @@ quarkus.openid-ssf.receiver.poll.max-events=100             # per request; a pol
 quarkus.openid-ssf.receiver.poll.long-polling=false         # true: keep one request outstanding that the transmitter holds
 quarkus.openid-ssf.receiver.poll.long-polling-hold=30s      # how long the transmitter holds it (agreed with the transmitter)
 quarkus.openid-ssf.receiver.poll.rate-limit.max-backoff=5m  # cap on any pause
+quarkus.openid-ssf.receiver.poll.allow-empty-response=false # true: an answer without "sets" counts as no SETs
 #quarkus.openid-ssf.receiver.poll.rate-limit.fallback-backoff=30s   # pause after a 429 without Retry-After
 # Override only if the poll endpoint is not in the stream configuration:
 #quarkus.openid-ssf.receiver.poll.endpoint-url=https://transmitter.example/ssf/poll/<stream>
@@ -348,6 +388,13 @@ instead of at the next `interval`. The request waits `long-polling-hold` plus a
 margin for the response; `http.read-timeout` does not apply to it. A
 transmitter that does not hold requests is polled every `interval` as before.
 
+A poll response has to be one (RFC 8936, section 2.3): a JSON object with a
+`sets` object, empty if there are no SETs. Anything else with status `200`, an
+empty body or a document without `sets`, fails the poll like a failed request
+and shows in the health check, instead of looking like a poll that found
+nothing. For a transmitter that answers a poll without SETs that way, set
+`poll.allow-empty-response=true`.
+
 On `401` the token provider is asked for a new token once. A `429` (or `503`
 with `Retry-After`) pauses polling for `Retry-After`, capped by `max-backoff`;
 a `429` without the header pauses for `fallback-backoff` if set.
@@ -363,12 +410,37 @@ Chosen at runtime, per transmitter; the first match wins:
 | Configured | Provider |
 |---|---|
 | `transmitter-access-token` | A fixed `Authorization: Bearer …`, for transmitters like caep.dev that issue long-lived tokens out-of-band. |
-| `oauth2.token-endpoint` | easyssf's `ClientCredentialsSsfTransmitterTokenProvider`: `client_credentials` grant, no `quarkus-oidc-client` needed. Caches the token with `oauth2.expiry-safety-window`, `client_secret_basic` (default) or `client_secret_post` via `oauth2.client-auth-method`, `oauth2.scopes`, `oauth2.additional-params`. |
+| `oauth2.token-endpoint` | easyssf's `ClientCredentialsSsfTransmitterTokenProvider`: `client_credentials` grant, no `quarkus-oidc-client` needed. Caches the token with `oauth2.expiry-safety-window`, authenticates as `oauth2.client-auth-method` says (see below), `oauth2.scopes`, `oauth2.additional-params`. The token endpoint has to use `https` (`http` on loopback addresses, or with `allow-insecure-http`). |
 | `quarkus-oidc-client` on the classpath | `OidcTransmitterTokenProvider`: tokens from the OIDC client configured with `quarkus.oidc-client.*` (`oidc.client-name` picks a named one, `oidc.token-timeout` bounds the wait). |
 | Neither | No `Authorization` header. Fine for PUSH with a public JWK Set. |
 
 The log tells which one was chosen for each transmitter. Metadata and JWK Set
 are fetched without a token.
+
+How the client authenticates at `oauth2.token-endpoint`:
+
+| `oauth2.client-auth-method` | |
+|---|---|
+| `basic` (default), `post` | `client_secret_basic` or `client_secret_post` with `oauth2.client-id` and `oauth2.client-secret`. |
+| `private-key-jwt` | `private_key_jwt` (RFC 7523): a JWT signed with the RSA or EC key of `oauth2.private-key-jwt.private-key`, a PEM file, a `classpath:` resource or the PEM content, in PKCS#8 (`BEGIN PRIVATE KEY`, or `BEGIN ENCRYPTED PRIVATE KEY` with `private-key-password`). Optional: `key-id`, `algorithm`, `audience`. No secret. |
+| `client-assertion` | A JWT the platform issued for the workload (RFC 7523, section 2.2), such as the projected service account token of a Kubernetes pod: read from `oauth2.client-assertion.file` with every token request, or provided by a `SsfClientAssertionProvider` bean. No secret, `oauth2.client-id` is optional. |
+| `tls-client-auth` | Mutual TLS (RFC 8705, `tls_client_auth` and `self_signed_tls_client_auth`): the client certificate of the TLS configuration named by `quarkus.openid-ssf.receiver.http.tls-configuration-name`. No secret. |
+
+```properties
+# mutual TLS: the key store holds the client certificate, the trust store the CA of the transmitter
+quarkus.tls.ssf.key-store.pem.0.cert=receiver.crt
+quarkus.tls.ssf.key-store.pem.0.key=receiver.key
+quarkus.tls.ssf.trust-store.pem.certs=transmitter-ca.crt
+quarkus.openid-ssf.receiver.http.tls-configuration-name=ssf
+quarkus.openid-ssf.receiver.oauth2.client-auth-method=tls-client-auth
+quarkus.openid-ssf.receiver.oauth2.client-id=my-receiver
+quarkus.openid-ssf.receiver.oauth2.token-endpoint=https://transmitter.example/oauth/token
+```
+
+`http.tls-configuration-name` applies to every call to the transmitters
+(metadata, JWK Set, token, stream management, poll), so an access token that is
+bound to the certificate (RFC 8705, section 3) is sent with it. It is also the
+way to trust a private CA without client authentication.
 
 ## Metrics (optional)
 

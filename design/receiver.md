@@ -25,7 +25,7 @@ conformance suite results of easyssf.
 | One transmitter | `SsfTransmitter` (metadata resolver, verifier, token provider, stream client, stream, verification, registrar, poller, push header) and `SsfTransmitters` (registry, issuer routing) | `SsfReceiverProducers` builds one `SsfTransmitter` per configured transmitter and the registry; `SsfTransmitterCustomizer` beans hook into the builder |
 | SET verification | `NimbusSsfSetVerifier`, JWK Set caching, `IssuerRoutingSsfSetVerifier` | config of algorithms, key size, type header, clock skew, audience (`expected-audience`, else the stream's once registered: `503` / unacknowledged until then, else only with `set-validation.allow-any-audience`) |
 | Processing | `SsfSetProcessor`: verify, stream verification state, dedup, handlers, metrics | the handler list from `Instance<SsfEventHandler>`, ordered by `@Priority` |
-| PUSH | `SsfPushHandler.handle(authHeader, body)` → `SsfPushResponse` | `SsfPushRoute`: Vert.x route, `BodyHandler`, blocking handler |
+| PUSH | `SsfPushHandler.authenticate(...)` and `handle(...)` → `SsfPushResponse`, for all transmitters or for the one of an endpoint | `SsfPushRoute`: Vert.x routes by `push.endpoints`, header check, `BodyHandler`, blocking handler |
 | POLL | `SsfPoller`: `start()` runs the loop on a thread from its `ThreadFactory` (periodic or long polling), `pollNow()`, acks and error reports in an `SsfPollAckStore` (`InMemorySsfPollAckStore`, `JdbcSsfPollAckStore`), `Retry-After`, the pending-acks gauge | `SsfTransmitterFactory` configures the poller from `poll.*` with a virtual thread named `ssf-poller-<name>`; `SsfPollScheduler` starts it at startup (unless `poll.auto-start=false`) and stops it first on shutdown; producers for the ack store |
 | Stream | `SsfStreamClient`, `SsfStreamRegistrar` (background virtual thread, retries, delete on shutdown), `SsfReceiverStream`, `SsfStreamVerification` | `SsfReceiverLifecycle` starts and stops the registry with the application; `SsfReceiverStreamClient` is the convenience surface for the default transmitter |
 | HTTP | `SsfHttpClient`, `JdkSsfHttpClient` | timeouts and user agent from config, replaceable bean |
@@ -51,7 +51,7 @@ that serialize them.
 `default` and, with `@WithParentName` + `@WithUnnamedKey`, the map of named
 transmitters: `quarkus.openid-ssf.receiver.<name>.*` is the same
 `SsfTransmitterConfig` for another transmitter. The idiom of `quarkus.oidc`.
-Receiver-wide groups (`push.endpoint-path`, `http.*`, `dedup.*`, `jdbc.*`,
+Receiver-wide groups (`push.endpoint-path`, `push.endpoints`, `http.*`, `dedup.*`, `jdbc.*`,
 `event-aliases.*`) sit next to them; `poll.long-polling` and
 `poll.long-polling-hold` carry the names of the Spring Boot starter, so both
 integrations share one vocabulary; SmallRye Config matches exact property
@@ -75,7 +75,7 @@ Startup order (`StartupEvent` observer priorities):
 
 | Priority | Bean | Does |
 |---|---|---|
-| `Router` observer | `SsfPushRoute` | registers the push route when a configured transmitter delivers by PUSH |
+| `Router` observer | `SsfPushRoute` | registers the push routes (shared, per transmitter or both) when a configured transmitter delivers by PUSH |
 | 200 | `SsfReceiverLifecycle` | registers the event aliases, builds the transmitters (configuration errors fail the start), `SsfTransmitters.start()` (the registrars), resolves the metadata in the background for the log, starts the JDBC cleanup |
 | 300 | `SsfPollScheduler` | `SsfPoller.start()` for every transmitter with POLL delivery and `poll.auto-start=true`; the thread factory of the poller gives a virtual thread `ssf-poller-<name>` |
 
@@ -97,7 +97,10 @@ by string so that they are only loaded when the extension they need is present.
 
 ## Hot paths
 
-**PUSH**: Vert.x `BodyHandler` (limit 256 KiB + 1) → `blockingHandler` (worker
+**PUSH**: `SsfPushHandler.authenticate` on a route of its own, so that the
+`Authorization` header is checked before the body is read (Vert.x takes no
+`BodyHandler` after another handler of the same route) → Vert.x `BodyHandler`
+(limit 256 KiB + 1) → `blockingHandler` (worker
 thread, as verification may fetch keys) → `SsfPushHandler.handle` → the
 `SsfPushResponse` status and, if any, the JSON error body. The handlers run
 before the `202`; a failing handler is a `500` and the transmitter delivers the

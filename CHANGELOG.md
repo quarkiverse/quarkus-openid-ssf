@@ -2,6 +2,129 @@
 
 ## 0.9.0 (unreleased)
 
+easyssf 0.9.0 (currently built against 0.9.0-SNAPSHOT): the events of a
+transmitter are scoped to the issuers it is responsible for, the receiver can
+authenticate at the token endpoint without a secret, and every transmitter can
+have a push endpoint of its own.
+
+### Security
+
+- The events of a transmitter only take effect on the sessions and access
+  tokens of the issuers it is responsible for: its own, the `iss` of its SETs,
+  and those of the new property `subject-issuers`. easyssf's
+  `SsfSessionTerminationEventHandler` and `SsfTokenRevocationEventHandler`
+  ignore an event whose subject names another issuer, with a warning, and match
+  a subject that names no issuer (`email`, `phone_number`, `opaque`, `scim`)
+  within the issuers of the transmitter. Before, a transmitter was trusted for
+  every subject it named, so with several transmitters the one of a tenant
+  could end the sessions and revoke the tokens of the users of another.
+  **Changed behaviour:** a transmitter that is not the issuer of the tokens and
+  sessions, an SSF service next to the identity provider, has to be given that
+  issuer with `quarkus.openid-ssf.receiver.subject-issuers`
+  (`quarkus.openid-ssf.receiver.<name>.subject-issuers`); its events are
+  ignored otherwise. A `SsfSessionTerminator` of the application that only
+  implements `terminateSessions(SsfSubject)` keeps working, but still matches
+  subjects without issuer across issuers: implement
+  `terminateSessions(SsfSubject, Set<String>)` and pass the issuers to
+  `SsfSubjectClaimsMatcher.matches`. Handlers read them with
+  `SsfEventContext.subjectIssuers()`.
+- `oauth2.token-endpoint` has to pass the URI policy of the transmitter like
+  the other endpoints: `https`, or `http` on loopback addresses, unless
+  `allow-insecure-http` is set. The application does not start otherwise.
+- The push endpoint checks the `Authorization` header before it reads the
+  body, so a caller without the expected header no longer makes it read up to
+  256 KiB: always at the endpoint of a transmitter (see Added), and at the
+  shared endpoint of a receiver with a single transmitter. With several
+  transmitters the shared endpoint still reads the SET first, as its issuer
+  tells which header to expect.
+- The `Authorization` header of the push endpoint can no longer end up in the
+  log and the health details (`streamRegistrationError`) when a transmitter
+  echoes a rejected stream configuration: the message of an
+  `SsfStreamException` carries the error code and description of the
+  transmitter only, not its response body.
+- The `transmitter` tag of `easyssf.receiver.sets` is `unknown` for a rejected
+  SET whose `iss` is not a transmitter of the receiver. It took the unverified
+  `iss` as it was, so every caller of the push endpoint could create meters.
+
+### Added
+
+- `push.endpoints`: `per-transmitter` gives every transmitter that delivers by
+  PUSH an endpoint at the endpoint path followed by its name
+  (`/ssf/push/default`, `/ssf/push/<name>`), `both` keeps the shared endpoint
+  as well, `shared` (the default) changes nothing. The endpoint of a
+  transmitter checks its `push.expected-auth-header` before the body is read,
+  rejects a valid SET of another transmitter as `invalid_issuer` and answers
+  another name with `404`.
+- `oauth2.client-auth-method=private-key-jwt` (`private_key_jwt`, RFC 7523):
+  the receiver authenticates with a JWT signed with the RSA or EC key of
+  `oauth2.private-key-jwt.private-key`, a PEM file, a `classpath:` resource or
+  the PEM content in PKCS#8, with `private-key-password`, `key-id`,
+  `algorithm` and `audience`.
+- `oauth2.client-auth-method=client-assertion` (RFC 7523, section 2.2): the
+  receiver authenticates with a JWT the platform issued for it, such as the
+  projected service account token of a Kubernetes pod, read from
+  `oauth2.client-assertion.file` with every token request or provided by a
+  `SsfClientAssertionProvider` bean. `oauth2.client-id` is optional there.
+- `oauth2.client-auth-method=tls-client-auth` (RFC 8705): the receiver
+  authenticates with its TLS client certificate.
+- `http.tls-configuration-name`: the TLS configuration (`quarkus.tls.<name>.*`)
+  of all calls to the transmitters and the token endpoint, for the client
+  certificate of mutual TLS, certificate-bound access tokens and a trust store
+  of one's own. The extension depends on `quarkus-tls-registry` for it.
+- `poll.allow-empty-response`, for a transmitter that answers a poll without
+  SETs with an empty body or without `sets`, see Changed.
+
+### Changed
+
+- The extension is built and tested against easyssf 0.9.0 (was 0.8.0).
+- The default of `set-validation.accepted-algorithms` is `RS256`, `RS384`,
+  `RS512`, `PS256`, `PS384`, `PS512`, `ES384` and `ES512` (was `RS256` only),
+  the default of easyssf: the CAEP Interoperability Profile no longer asks for
+  `RS256`. Set `RS256` for the former behaviour. Algorithms on 256-bit elliptic
+  curves (`ES256`, `EdDSA`, ...) still have to be configured and are logged
+  with a warning, as they are being deprecated for JOSE.
+- A poll response has to be one (RFC 8936, section 2.3): a JSON object with a
+  `sets` object. A `200` with an empty body, another document or no `sets`
+  fails the poll like a failed request and turns the health check `DOWN`,
+  where it counted as a poll without SETs before; `poll.allow-empty-response`
+  accepts an answer without `sets`.
+- A SET of a poll response that fails unexpectedly, in a store for instance,
+  no longer fails the poll: it is left unacknowledged and shown as `pollError`
+  in the health check, and the SETs that came with it are handled.
+- A SET whose `jti` is longer than 255 characters is rejected as
+  `invalid_request`.
+- `client_secret_basic` form-urlencodes client id and secret before they are
+  Base64-encoded (RFC 6749, section 2.3.1). Nothing changes for credentials of
+  letters, digits, `-`, `_`, `.` and `*`.
+- A stream the receiver manages with PUSH delivery and
+  `push.expected-auth-header` is updated at the transmitter on every start,
+  unless the transmitter returns that header in the stream configuration, so
+  that a changed header reaches an existing stream.
+- A configured `transmitter-access-token` is no longer sent a second time
+  after a `401`.
+- A user event such as `CaepCredentialChange` given to easyssf's
+  `SsfTokenRevocationEventHandler` revokes all tokens of the user, also when
+  its subject names a session.
+- The conformance tests run `release-v5.3.5` of the OpenID conformance suite
+  (was `release-v5.3.2`), the default of easyssf 0.9.0.
+
+### Fixed
+
+- SETs are no longer rejected with `invalid_key` while the JWK Set of the
+  transmitter cannot be retrieved; they are left for a redelivery (`503` on
+  PUSH, unacknowledged on POLL).
+- The timeout of calls to the transmitters covers the whole response, not only
+  its head, so a transmitter that sends the body late no longer holds up the
+  poller or the shutdown.
+- On shutdown the poller sends all pending acknowledgements, not only the
+  first 1000, within 5 seconds, and a failing acknowledgement store no longer
+  keeps the other transmitters from stopping.
+- With long polling, a SET that could not be handled no longer makes the
+  poller send the next request at once, again and again.
+- A verification SET that is delivered again is no longer rejected with
+  `invalid_state`, and a verification request that was never answered is
+  forgotten after 5 minutes instead of blocking later verifications.
+
 ## 0.8.0
 
 easyssf 0.8.0: a release of maintenance. The protocol behaviour, the API, the
