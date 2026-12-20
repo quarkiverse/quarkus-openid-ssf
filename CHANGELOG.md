@@ -2,7 +2,7 @@
 
 ## 0.9.0 (unreleased)
 
-easyssf 0.9.0 (currently built against 0.9.0-SNAPSHOT): the events of a
+easyssf 0.9.0: the events of a
 transmitter are scoped to the issuers it is responsible for, the receiver can
 authenticate at the token endpoint without a secret, and every transmitter can
 have a push endpoint of its own.
