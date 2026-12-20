@@ -1,11 +1,10 @@
 # Changelog
 
-## 0.9.0 (unreleased)
+## 0.9.0
 
-easyssf 0.9.0: the events of a
-transmitter are scoped to the issuers it is responsible for, the receiver can
-authenticate at the token endpoint without a secret, and every transmitter can
-have a push endpoint of its own.
+easyssf 0.9.0: the events of a transmitter are scoped to the issuers it is
+responsible for, the receiver can authenticate at the token endpoint without a
+secret, and every transmitter can have a push endpoint of its own.
 
 ### Security
 
