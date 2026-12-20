@@ -88,7 +88,7 @@ public interface SsfReceiverConfig {
     @WithDefault("user,session,device,application,tenant,org_unit,group")
     List<String> understoodSubjectMembers();
 
-    /** The push endpoint of this application (RFC 8935), shared by all transmitters. */
+    /** The push endpoints of this application (RFC 8935). */
     PushEndpoint push();
 
     /** Outbound HTTP calls to the transmitters. */
@@ -123,6 +123,35 @@ public interface SsfReceiverConfig {
          */
         @WithDefault("/ssf/push")
         String endpointPath();
+
+        /**
+         * Which push endpoints to expose: {@code shared}, one for all transmitters at the
+         * endpoint path, which the issuer of a SET tells apart; {@code per-transmitter},
+         * one for each transmitter that delivers by PUSH at the endpoint path followed by
+         * its name ({@code /ssf/push/default}, {@code /ssf/push/<name>}), that only
+         * accepts the SETs of that transmitter and checks its
+         * {@code push.expected-auth-header} before the body is read; or {@code both}.
+         */
+        @WithDefault("shared")
+        Endpoints endpoints();
+    }
+
+    /** The push endpoints of a receiver. */
+    enum Endpoints {
+        /** One endpoint for all transmitters. */
+        SHARED,
+        /** An endpoint for each transmitter, at a path with its name. */
+        PER_TRANSMITTER,
+        /** The shared endpoint and the ones per transmitter. */
+        BOTH;
+
+        public boolean isShared() {
+            return this != PER_TRANSMITTER;
+        }
+
+        public boolean isPerTransmitter() {
+            return this != SHARED;
+        }
     }
 
     interface Http {
@@ -150,6 +179,15 @@ public interface SsfReceiverConfig {
          */
         @WithDefault("4M")
         MemorySize maxResponseSize();
+
+        /**
+         * Name of the TLS configuration ({@code quarkus.tls.<name>.*}) for calls to the
+         * transmitters and to the token endpoint: its trust store and, for mutual TLS
+         * (RFC 8705, {@code oauth2.client-auth-method=tls-client-auth} and
+         * certificate-bound access tokens), its key store with the client certificate of
+         * this receiver. The defaults of the JDK are used when not set.
+         */
+        Optional<String> tlsConfigurationName();
     }
 
     interface Dedup {

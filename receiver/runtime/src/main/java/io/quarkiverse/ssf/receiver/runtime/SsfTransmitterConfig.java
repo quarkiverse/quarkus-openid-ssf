@@ -1,6 +1,7 @@
 package io.quarkiverse.ssf.receiver.runtime;
 
 import java.net.URI;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,13 @@ import io.smallrye.config.WithDefault;
  */
 @ConfigGroup
 public interface SsfTransmitterConfig {
+
+    /**
+     * The default of {@code set-validation.accepted-algorithms}: the value of
+     * {@code NimbusSsfSetVerifier.DEFAULT_ACCEPTED_ALGORITHMS}, as a constant for the
+     * annotation.
+     */
+    String DEFAULT_ACCEPTED_ALGORITHMS = "RS256,RS384,RS512,PS256,PS384,PS512,ES384,ES512";
 
     /**
      * Issuer of the SSF transmitter, for example a Keycloak realm URL. Every inbound SET
@@ -68,6 +76,18 @@ public interface SsfTransmitterConfig {
      * issued for other receivers.
      */
     Optional<String> expectedAudience();
+
+    /**
+     * Issuers the transmitter is responsible for besides its own: its events only take
+     * effect on the sessions and access tokens of users of its own issuer, of the
+     * {@code iss} of its SETs and of these issuers. To set when the transmitter is not the
+     * identity provider that issues the tokens, an SSF service next to it for instance;
+     * the handlers of easyssf that end sessions and revoke tokens
+     * ({@code SsfSessionTerminationEventHandler}, {@code SsfTokenRevocationEventHandler})
+     * ignore its events otherwise. A handler of the application reads them with
+     * {@code SsfEventContext.subjectIssuers()}.
+     */
+    Optional<List<String>> subjectIssuers();
 
     /**
      * Who manages the stream. {@code RECEIVER} (the default): the extension looks the
@@ -149,6 +169,8 @@ public interface SsfTransmitterConfig {
          * URL under which the transmitter reaches the push endpoint of this application,
          * advertised as {@code delivery.endpoint_url} of a stream managed by the
          * receiver. Required with {@code stream-management=RECEIVER} and PUSH delivery.
+         * With {@code push.endpoints=per-transmitter} it is the URL of the endpoint of
+         * this transmitter, which ends with its name.
          */
         Optional<URI> deliveryEndpointUrl();
     }
@@ -207,6 +229,17 @@ public interface SsfTransmitterConfig {
         int maxEvents();
 
         /**
+         * Whether a poll response with an empty body or without the {@code sets} member
+         * counts as a response without SETs. RFC 8936 requires an empty {@code sets}
+         * object, so such an answer fails the poll by default, like a failed request. For
+         * a transmitter that does not follow the RFC there; the first such answer is
+         * logged with a warning. A {@code sets} that is not a JSON object fails the poll
+         * in any case.
+         */
+        @WithDefault("false")
+        boolean allowEmptyResponse();
+
+        /**
          * How the poller reacts when the transmitter rate-limits the poll endpoint
          * ({@code 429 Too Many Requests}, or {@code 503 Service Unavailable} with a
          * {@code Retry-After} header).
@@ -247,15 +280,21 @@ public interface SsfTransmitterConfig {
     }
 
     /**
-     * Defaults match the CAEP Interoperability Profile, which mandates RS256 with at
-     * least 2048-bit keys.
+     * The defaults accept the signature algorithms a transmitter may choose since the
+     * CAEP Interoperability Profile no longer asks for RS256, with RSA keys of at least
+     * 2048 bits.
      */
     interface SetValidation {
         /**
          * JWS algorithms accepted for SET signatures. Only asymmetric signature
-         * algorithms are allowed. A SET signed with another algorithm is rejected.
+         * algorithms are allowed. A SET signed with another algorithm is rejected. The
+         * default is the one of easyssf
+         * ({@code NimbusSsfSetVerifier.DEFAULT_ACCEPTED_ALGORITHMS}); set {@code RS256}
+         * for the behaviour before 0.9.0. Algorithms on 256-bit elliptic curves
+         * ({@code ES256}, {@code ES256K}, {@code EdDSA}, {@code Ed25519}) are accepted
+         * when listed, with a warning, as they are being deprecated for JOSE.
          */
-        @WithDefault("RS256")
+        @WithDefault(DEFAULT_ACCEPTED_ALGORITHMS)
         List<String> acceptedAlgorithms();
 
         /**
@@ -297,14 +336,23 @@ public interface SsfTransmitterConfig {
     interface Oauth2 {
         /**
          * Token endpoint to obtain access tokens from with the client credentials grant.
-         * Setting it activates this provider.
+         * Setting it activates this provider. It must use {@code https} ({@code http} on
+         * loopback addresses only, or with {@code allow-insecure-http}), as the client
+         * secret or assertion is sent to it.
          */
         Optional<URI> tokenEndpoint();
 
-        /** Client id of this receiver. */
+        /**
+         * Client id of this receiver. Optional with
+         * {@code client-auth-method=client-assertion}, for an authorization server that
+         * tells the client by the assertion alone.
+         */
         Optional<String> clientId();
 
-        /** Client secret of this receiver. */
+        /**
+         * Client secret of this receiver, for the client authentication methods
+         * {@code basic} and {@code post}.
+         */
         Optional<String> clientSecret();
 
         /** Scopes to request, sent space-separated in the {@code scope} parameter. */
@@ -312,11 +360,25 @@ public interface SsfTransmitterConfig {
 
         /**
          * How the client authenticates at the token endpoint: {@code basic}
-         * ({@code client_secret_basic}, the default) or {@code post}
-         * ({@code client_secret_post}, credentials in the form body).
+         * ({@code client_secret_basic}, the default), {@code post}
+         * ({@code client_secret_post}, credentials in the form body),
+         * {@code private-key-jwt} with a JWT signed with the key of
+         * {@code private-key-jwt.private-key} ({@code private_key_jwt}),
+         * {@code client-assertion} with a JWT of the platform, read from
+         * {@code client-assertion.file} or provided by a
+         * {@code SsfClientAssertionProvider} bean (RFC 7523, section 2.2), or
+         * {@code tls-client-auth} with the client certificate of the TLS configuration
+         * {@code quarkus.openid-ssf.receiver.http.tls-configuration-name}
+         * ({@code tls_client_auth} and {@code self_signed_tls_client_auth} of RFC 8705).
          */
         @WithDefault("basic")
         ClientAuthMethod clientAuthMethod();
+
+        /** The JWT of the client authentication method {@code private-key-jwt}. */
+        PrivateKeyJwt privateKeyJwt();
+
+        /** The JWT of the client authentication method {@code client-assertion}. */
+        ClientAssertion clientAssertion();
 
         /**
          * Form parameters to send with the token request in addition to the grant, for
@@ -331,6 +393,47 @@ public interface SsfTransmitterConfig {
          */
         @WithDefault("30s")
         Duration expirySafetyWindow();
+    }
+
+    interface PrivateKeyJwt {
+        /**
+         * Private key of this receiver to sign the JWT with, an RSA or EC key in PEM
+         * format (PKCS#8, {@code -----BEGIN PRIVATE KEY-----} or
+         * {@code -----BEGIN ENCRYPTED PRIVATE KEY-----}): the path of a file, a resource
+         * of the application ({@code classpath:receiver.key}) or the PEM content itself.
+         */
+        Optional<String> privateKey();
+
+        /** Password of the private key, if it is encrypted. */
+        Optional<String> privateKeyPassword();
+
+        /**
+         * Key id ({@code kid}) of the JWT, by which the authorization server picks the
+         * key from the JWK Set of the client. None is sent when not set.
+         */
+        Optional<String> keyId();
+
+        /**
+         * JWS algorithm of the JWT. When not set: {@code RS256} for an RSA key,
+         * {@code ES256}, {@code ES384} or {@code ES512} by the curve of an EC key.
+         */
+        Optional<String> algorithm();
+
+        /**
+         * Audience ({@code aud}) of the JWT, for an authorization server that expects its
+         * issuer there. The token endpoint when not set.
+         */
+        Optional<String> audience();
+    }
+
+    interface ClientAssertion {
+        /**
+         * File that holds the JWT, such as the projected service account token of a
+         * Kubernetes pod. It is read with every token request, so a token the platform
+         * renews is picked up. Takes precedence over a {@code SsfClientAssertionProvider}
+         * bean.
+         */
+        Optional<Path> file();
     }
 
     interface Oidc {
@@ -356,7 +459,15 @@ public interface SsfTransmitterConfig {
     }
 
     enum ClientAuthMethod {
+        /** {@code client_secret_basic}: the secret with HTTP basic authentication. */
         BASIC,
-        POST
+        /** {@code client_secret_post}: the secret in the request body. */
+        POST,
+        /** {@code private_key_jwt}: a JWT signed with the private key of the client. */
+        PRIVATE_KEY_JWT,
+        /** A JWT the client is given instead of one it signs (RFC 7523, section 2.2). */
+        CLIENT_ASSERTION,
+        /** The client certificate of the TLS handshake (RFC 8705, section 2). */
+        TLS_CLIENT_AUTH
     }
 }

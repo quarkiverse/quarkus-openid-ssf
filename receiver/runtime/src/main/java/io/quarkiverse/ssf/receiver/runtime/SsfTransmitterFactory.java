@@ -1,6 +1,9 @@
 package io.quarkiverse.ssf.receiver.runtime;
 
+import java.io.IOException;
 import java.net.URI;
+import java.security.GeneralSecurityException;
+import java.security.PrivateKey;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -19,6 +22,8 @@ import org.easyssf.receiver.stream.SsfStreamClient;
 import org.easyssf.receiver.stream.SsfStreamRegistrar;
 import org.easyssf.receiver.stream.SsfStreamVerification;
 import org.easyssf.receiver.transmitter.ClientCredentialsSsfTransmitterTokenProvider;
+import org.easyssf.receiver.transmitter.FileSsfClientAssertionProvider;
+import org.easyssf.receiver.transmitter.SsfClientAssertionProvider;
 import org.easyssf.receiver.transmitter.SsfTransmitter;
 import org.easyssf.receiver.transmitter.SsfTransmitterMetadataResolver;
 import org.easyssf.receiver.transmitter.SsfTransmitterTokenProvider;
@@ -28,6 +33,7 @@ import org.jboss.logging.Logger;
 
 import io.quarkiverse.ssf.receiver.runtime.auth.NoopTransmitterTokenProvider;
 import io.quarkiverse.ssf.receiver.runtime.auth.OidcTransmitterTokenProviders;
+import io.quarkiverse.ssf.receiver.runtime.auth.PemPrivateKeys;
 import io.quarkiverse.ssf.receiver.runtime.auth.StaticTransmitterTokenProvider;
 import io.quarkus.runtime.configuration.ConfigurationException;
 
@@ -133,46 +139,125 @@ public final class SsfTransmitterFactory {
 
     /**
      * Chooses how the transmitter is called: a static token, then OAuth2 client
-     * credentials, then {@code quarkus-oidc-client} if present, else without a token.
+     * credentials (with a secret, a signed or provided JWT or the client certificate, by
+     * {@code oauth2.client-auth-method}), then {@code quarkus-oidc-client} if present,
+     * else without a token.
      *
      * @param oidcProviders creates OIDC client backed providers, {@code null} without
      *        {@code quarkus-oidc-client}
+     * @param clientAssertionProvider provides the JWT for
+     *        {@code oauth2.client-auth-method=client-assertion} when no
+     *        {@code oauth2.client-assertion.file} is configured; {@code null} if there is
+     *        none
      */
     public static SsfTransmitterTokenProvider tokenProvider(String name, SsfTransmitterConfig config,
-            SsfHttpClient httpClient, OidcTransmitterTokenProviders oidcProviders) {
-        SsfTransmitterTokenProvider provider = chooseTokenProvider(name, config, httpClient, oidcProviders);
+            SsfHttpClient httpClient, OidcTransmitterTokenProviders oidcProviders,
+            SsfClientAssertionProvider clientAssertionProvider) {
+        SsfTransmitterTokenProvider provider = chooseTokenProvider(name, config, httpClient, oidcProviders,
+                clientAssertionProvider);
         LOG.infof("SSF transmitter %s: calls are authenticated with %s", describe(name, issuer(name, config)),
                 provider);
         return provider;
     }
 
     private static SsfTransmitterTokenProvider chooseTokenProvider(String name, SsfTransmitterConfig config,
-            SsfHttpClient httpClient, OidcTransmitterTokenProviders oidcProviders) {
+            SsfHttpClient httpClient, OidcTransmitterTokenProviders oidcProviders,
+            SsfClientAssertionProvider clientAssertionProvider) {
         if (config.transmitterAccessToken().filter(token -> !token.isBlank()).isPresent()) {
             return new StaticTransmitterTokenProvider(config.transmitterAccessToken().get());
         }
         SsfTransmitterConfig.Oauth2 oauth2 = config.oauth2();
         if (oauth2.tokenEndpoint().isPresent()) {
-            String clientId = oauth2.clientId().filter(s -> !s.isBlank()).orElse(null);
-            String clientSecret = oauth2.clientSecret().filter(s -> !s.isBlank()).orElse(null);
-            if (clientId == null || clientSecret == null) {
-                throw new ConfigurationException(prefix(name) + "oauth2.client-id and " + prefix(name)
-                        + "oauth2.client-secret are required to obtain access tokens from " + prefix(name)
-                        + "oauth2.token-endpoint");
-            }
-            ClientCredentialsSsfTransmitterTokenProvider provider = new ClientCredentialsSsfTransmitterTokenProvider(
-                    httpClient, oauth2.tokenEndpoint().get(), clientId, clientSecret);
-            provider.setScopes(oauth2.scopes().orElse(List.of()));
-            provider.setAuthenticateWithRequestBody(
-                    oauth2.clientAuthMethod() == SsfTransmitterConfig.ClientAuthMethod.POST);
-            provider.setExpirySafetyWindow(oauth2.expirySafetyWindow());
-            provider.setAdditionalParameters(oauth2.additionalParams());
-            return provider;
+            return clientCredentialsTokenProvider(name, config, httpClient, clientAssertionProvider);
         }
         if (oidcProviders != null) {
             return oidcProviders.create(name, config.oidc());
         }
         return NoopTransmitterTokenProvider.INSTANCE;
+    }
+
+    private static ClientCredentialsSsfTransmitterTokenProvider clientCredentialsTokenProvider(String name,
+            SsfTransmitterConfig config, SsfHttpClient httpClient, SsfClientAssertionProvider clientAssertionProvider) {
+        SsfTransmitterConfig.Oauth2 oauth2 = config.oauth2();
+        URI tokenEndpoint = oauth2.tokenEndpoint().get();
+        try {
+            // the client secret or assertion goes there, RFC 6749, section 3.2: the token
+            // endpoint is held to the policy of the endpoints the access token goes to
+            uriPolicy(config).checkEndpoint(tokenEndpoint, "The token endpoint");
+        } catch (IllegalArgumentException e) {
+            throw new ConfigurationException(prefix(name) + "oauth2.token-endpoint: " + e.getMessage(), e);
+        }
+        SsfTransmitterConfig.ClientAuthMethod method = oauth2.clientAuthMethod();
+        String clientId = oauth2.clientId().filter(s -> !s.isBlank()).orElse(null);
+        String clientSecret = oauth2.clientSecret().filter(s -> !s.isBlank()).orElse(null);
+        // RFC 8705, section 2: the certificate of the HTTP client authenticates; RFC 7523,
+        // section 2.2: a JWT does, which may tell the client as well. No secret in either case.
+        boolean assertion = method == SsfTransmitterConfig.ClientAuthMethod.CLIENT_ASSERTION;
+        boolean secret = method == SsfTransmitterConfig.ClientAuthMethod.BASIC
+                || method == SsfTransmitterConfig.ClientAuthMethod.POST;
+        if ((!assertion && clientId == null) || (secret && clientSecret == null)) {
+            throw new ConfigurationException(prefix(name) + "oauth2.client-id and " + prefix(name)
+                    + "oauth2.client-secret are required to obtain access tokens from " + prefix(name)
+                    + "oauth2.token-endpoint (no secret with " + prefix(name)
+                    + "oauth2.client-auth-method=tls-client-auth, private-key-jwt or client-assertion)");
+        }
+        ClientCredentialsSsfTransmitterTokenProvider provider = switch (method) {
+            case TLS_CLIENT_AUTH -> ClientCredentialsSsfTransmitterTokenProvider.withTlsClientAuthentication(httpClient,
+                    tokenEndpoint, clientId);
+            case PRIVATE_KEY_JWT -> privateKeyJwtTokenProvider(name, oauth2, httpClient, tokenEndpoint, clientId);
+            case CLIENT_ASSERTION -> ClientCredentialsSsfTransmitterTokenProvider.withClientAssertion(httpClient,
+                    tokenEndpoint, clientId, clientAssertionProvider(name, oauth2, clientAssertionProvider));
+            case BASIC, POST -> new ClientCredentialsSsfTransmitterTokenProvider(httpClient, tokenEndpoint, clientId,
+                    clientSecret);
+        };
+        provider.setScopes(oauth2.scopes().orElse(List.of()));
+        provider.setAuthenticateWithRequestBody(method == SsfTransmitterConfig.ClientAuthMethod.POST);
+        provider.setExpirySafetyWindow(oauth2.expirySafetyWindow());
+        provider.setAdditionalParameters(oauth2.additionalParams());
+        return provider;
+    }
+
+    private static SsfClientAssertionProvider clientAssertionProvider(String name, SsfTransmitterConfig.Oauth2 oauth2,
+            SsfClientAssertionProvider clientAssertionProvider) {
+        if (oauth2.clientAssertion().file().isPresent()) {
+            // the file may appear later, it is read with every token request
+            return new FileSsfClientAssertionProvider(oauth2.clientAssertion().file().get());
+        }
+        if (clientAssertionProvider == null) {
+            throw new ConfigurationException(prefix(name) + "oauth2.client-assertion.file: the file with the client "
+                    + "assertion or a SsfClientAssertionProvider bean is required for " + prefix(name)
+                    + "oauth2.client-auth-method=client-assertion");
+        }
+        return clientAssertionProvider;
+    }
+
+    private static ClientCredentialsSsfTransmitterTokenProvider privateKeyJwtTokenProvider(String name,
+            SsfTransmitterConfig.Oauth2 oauth2, SsfHttpClient httpClient, URI tokenEndpoint, String clientId) {
+        SsfTransmitterConfig.PrivateKeyJwt jwt = oauth2.privateKeyJwt();
+        String property = prefix(name) + "oauth2.private-key-jwt.";
+        String location = jwt.privateKey().filter(s -> !s.isBlank())
+                .orElseThrow(() -> new ConfigurationException(property + "private-key: the private key to sign the "
+                        + "client assertion with is required for " + prefix(name)
+                        + "oauth2.client-auth-method=private-key-jwt"));
+        ClientCredentialsSsfTransmitterTokenProvider provider;
+        try {
+            PrivateKey privateKey = PemPrivateKeys.read(location, jwt.privateKeyPassword().orElse(null));
+            provider = ClientCredentialsSsfTransmitterTokenProvider.withPrivateKeyJwt(httpClient, tokenEndpoint,
+                    clientId, privateKey, jwt.keyId().orElse(null));
+        } catch (IOException | GeneralSecurityException | RuntimeException e) {
+            // never the value: it may be the key itself
+            throw new ConfigurationException(property + "private-key: the private key could not be read: "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+        if (jwt.algorithm().filter(s -> !s.isBlank()).isPresent()) {
+            try {
+                provider.setClientAssertionAlgorithm(jwt.algorithm().get());
+            } catch (IllegalArgumentException e) {
+                throw new ConfigurationException(property + "algorithm: " + e.getMessage(), e);
+            }
+        }
+        provider.setClientAssertionAudience(jwt.audience().orElse(null));
+        return provider;
     }
 
     public static SsfStreamClient streamClient(SsfHttpClient httpClient, SsfTransmitterTokenProvider tokenProvider,
@@ -233,6 +318,7 @@ public final class SsfTransmitterFactory {
         poller.setInterval(poll.interval());
         poller.setInitialDelay(poll.startDelay());
         poller.setMaxEvents(poll.maxEvents());
+        poller.setAllowEmptyResponse(poll.allowEmptyResponse());
         poller.setRateLimitFallback(poll.rateLimit().fallbackBackoff().orElse(null));
         poller.setMaxPause(poll.rateLimit().maxBackoff());
         if (poll.longPolling()) {
@@ -247,13 +333,17 @@ public final class SsfTransmitterFactory {
      *
      * @param ackStore where the acknowledgements of the poller wait, {@code null} for the
      *        in-memory store of the poller
+     * @param clientAssertionProvider provides the JWT for
+     *        {@code oauth2.client-auth-method=client-assertion} without
+     *        {@code oauth2.client-assertion.file}, {@code null} if there is none
      */
     public static SsfTransmitter.Builder builder(String name, SsfTransmitterConfig config, SsfHttpClient httpClient,
             SsfSetProcessor processor, SsfReceiverMetrics metrics, OidcTransmitterTokenProviders oidcProviders,
-            SsfPollAckStore ackStore) {
+            SsfPollAckStore ackStore, SsfClientAssertionProvider clientAssertionProvider) {
         SsfReceiverStream receiverStream = new SsfReceiverStream();
         SsfTransmitterMetadataResolver metadataResolver = metadataResolver(name, config, httpClient);
-        SsfTransmitterTokenProvider tokenProvider = tokenProvider(name, config, httpClient, oidcProviders);
+        SsfTransmitterTokenProvider tokenProvider = tokenProvider(name, config, httpClient, oidcProviders,
+                clientAssertionProvider);
         SsfStreamClient streamClient = streamClient(httpClient, tokenProvider, metadataResolver);
         return SsfTransmitter.builder(name, issuer(name, config))
                 .metadataResolver(metadataResolver)
@@ -267,7 +357,8 @@ public final class SsfTransmitterFactory {
                 // registrars, so that poll.auto-start is honoured in one place
                 .poller(poller(name, config, httpClient, tokenProvider, processor, receiverStream, metrics, ackStore),
                         false)
-                .pushAuthorizationHeader(config.push().expectedAuthHeader().orElse(null));
+                .pushAuthorizationHeader(config.push().expectedAuthHeader().orElse(null))
+                .subjectIssuers(config.subjectIssuers().orElse(List.of()));
     }
 
     /**

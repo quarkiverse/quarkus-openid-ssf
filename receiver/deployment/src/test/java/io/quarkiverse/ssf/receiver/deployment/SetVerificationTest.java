@@ -130,11 +130,23 @@ public class SetVerificationTest {
     }
 
     @Test
-    @DisplayName("SET signed with RS384 -> 400 (accepted-algorithms is RS256 only)")
-    void disallowedAlgorithmRejected() {
+    @DisplayName("SET signed with RS384 -> 202 (accepted by default since easyssf 0.9.0)")
+    void otherAlgorithmOfTheDefaultAccepted() {
         TestTransmitter transmitter = TestTransmitters.current();
         given().header("Content-Type", "application/secevent+jwt")
                 .body(TestTransmitter.sign(transmitter.key(), JWSAlgorithm.RS384, SECEVENT, claims().build()))
+                .when().post("/ssf/push")
+                .then().statusCode(202);
+    }
+
+    @Test
+    @DisplayName("SET signed with HS256 -> 400 (not an accepted algorithm)")
+    void disallowedAlgorithmRejected() throws Exception {
+        com.nimbusds.jwt.SignedJWT set = new com.nimbusds.jwt.SignedJWT(
+                new com.nimbusds.jose.JWSHeader.Builder(JWSAlgorithm.HS256).type(SECEVENT).build(), claims().build());
+        set.sign(new com.nimbusds.jose.crypto.MACSigner(new byte[32]));
+        given().header("Content-Type", "application/secevent+jwt")
+                .body(set.serialize())
                 .when().post("/ssf/push")
                 .then().statusCode(400);
     }

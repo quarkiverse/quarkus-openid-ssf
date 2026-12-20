@@ -20,6 +20,11 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-vertx-http</artifactId>
         </dependency>
+        <!-- the TLS configuration (quarkus.tls.*) of calls to the transmitters, http.tls-configuration-name -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-tls-registry</artifactId>
+        </dependency>
         <!--
             The SSF receiver protocol implementation shared with the Spring Boot starter:
             SET verification, metadata discovery, stream management, push and poll

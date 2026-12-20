@@ -76,7 +76,11 @@ final class TestTransmitters {
     }
 
     static TestTransmitter start(String id) {
-        TestTransmitter transmitter = new TestTransmitter();
+        return start(id, new TestTransmitter());
+    }
+
+    /** Registers a transmitter the test created itself, one that serves over TLS for instance. */
+    static TestTransmitter start(String id, TestTransmitter transmitter) {
         instances().put(id, transmitter);
         System.setProperty(issuerProperty(id), transmitter.issuer());
         System.setProperty(tokenUriProperty(id), transmitter.tokenUri());

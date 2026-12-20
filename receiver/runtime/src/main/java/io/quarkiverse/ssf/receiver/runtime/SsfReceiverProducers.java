@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import javax.net.ssl.SSLContext;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.inject.Disposes;
 import jakarta.enterprise.inject.Instance;
@@ -13,6 +15,7 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import org.easyssf.core.event.SsfEventToken;
 import org.easyssf.receiver.event.SsfEventHandler;
 import org.easyssf.receiver.http.JdkSsfHttpClient;
 import org.easyssf.receiver.http.SsfHttpClient;
@@ -22,6 +25,7 @@ import org.easyssf.receiver.push.SsfPushHandler;
 import org.easyssf.receiver.set.SsfJtiDedupStore;
 import org.easyssf.receiver.set.SsfSetProcessor;
 import org.easyssf.receiver.set.SsfSetVerifier;
+import org.easyssf.receiver.transmitter.SsfClientAssertionProvider;
 import org.easyssf.receiver.transmitter.SsfTransmitter;
 import org.easyssf.receiver.transmitter.SsfTransmitters;
 import org.jboss.logging.Logger;
@@ -32,13 +36,16 @@ import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.InjectableInstance;
 import io.quarkus.arc.InstanceHandle;
 import io.quarkus.runtime.configuration.ConfigurationException;
+import io.quarkus.tls.TlsConfiguration;
+import io.quarkus.tls.TlsConfigurationRegistry;
 
 /**
  * Wires the easyssf receiver into CDI. Every producer is a {@link DefaultBean}: an
  * application bean of the same type replaces it.
  *
  * <ul>
- * <li>{@link SsfHttpClient}: the JDK HTTP client with the {@code http.*} timeouts.</li>
+ * <li>{@link SsfHttpClient}: the JDK HTTP client with the {@code http.*} timeouts and the
+ * TLS configuration {@code http.tls-configuration-name}.</li>
  * <li>{@link SsfReceiverMetrics}: records nothing; {@code quarkus-micrometer} swaps in
  * the Micrometer implementation.</li>
  * <li>{@link SsfSetProcessor}: verifies, de-duplicates and dispatches SETs of every
@@ -47,6 +54,8 @@ import io.quarkus.runtime.configuration.ConfigurationException;
  * that runs longer than the lease keeps its SET.</li>
  * <li>{@link SsfPushHandler}: handles push requests, authenticating each transmitter
  * with its {@code push.expected-auth-header}.</li>
+ * <li>A {@link SsfClientAssertionProvider} bean of the application, if any, provides the
+ * JWT of {@code oauth2.client-auth-method=client-assertion}.</li>
  * <li>{@link SsfTransmitters}: one {@link SsfTransmitter} per configured transmitter,
  * built by {@link SsfTransmitterFactory} and customized by the
  * {@link SsfTransmitterCustomizer} beans. The pollers share the {@link SsfPollAckStore}
@@ -69,12 +78,35 @@ public class SsfReceiverProducers {
     @Produces
     @Singleton
     @DefaultBean
-    public SsfHttpClient httpClient() {
+    public SsfHttpClient httpClient(TlsConfigurationRegistry tlsRegistry) {
         SsfReceiverConfig.Http http = config.http();
-        JdkSsfHttpClient httpClient = new JdkSsfHttpClient(http.connectTimeout(), http.readTimeout());
+        JdkSsfHttpClient httpClient = new JdkSsfHttpClient(http.connectTimeout(), http.readTimeout(),
+                sslContext(http, tlsRegistry));
         httpClient.setUserAgent(http.userAgent().orElse(null));
         httpClient.setMaxResponseSize(http.maxResponseSize().asLongValue());
         return httpClient;
+    }
+
+    /**
+     * The trust material and, for mutual TLS (RFC 8705), the client certificate of the
+     * TLS configuration {@code http.tls-configuration-name}.
+     *
+     * @return {@code null} for the defaults of the JDK, when no name is configured
+     */
+    private static SSLContext sslContext(SsfReceiverConfig.Http http, TlsConfigurationRegistry tlsRegistry) {
+        String name = http.tlsConfigurationName().filter(s -> !s.isBlank()).orElse(null);
+        if (name == null) {
+            return null;
+        }
+        String property = "quarkus.openid-ssf.receiver.http.tls-configuration-name: ";
+        TlsConfiguration tls = tlsRegistry.get(name).orElseThrow(() -> new ConfigurationException(property
+                + "there is no TLS configuration '" + name + "', configure it at quarkus.tls." + name + ".*"));
+        try {
+            return tls.createSSLContext();
+        } catch (Exception e) {
+            throw new ConfigurationException(property + "the TLS configuration '" + name + "' cannot be used: "
+                    + e.getMessage(), e);
+        }
     }
 
     @Produces
@@ -95,7 +127,18 @@ public class SsfReceiverProducers {
     public SsfSetProcessor setProcessor(Instance<SsfTransmitters> transmitters, Instance<SsfJtiDedupStore> dedupStore,
             InjectableInstance<SsfEventHandler> handlers, SsfReceiverMetrics metrics) {
         SsfJtiDedupStore store = config.dedup().enabled() ? dedupStore.get() : null;
-        SsfSetVerifier verifier = encodedSet -> transmitters.get().verifier().verify(encodedSet);
+        SsfSetVerifier verifier = new SsfSetVerifier() {
+            @Override
+            public SsfEventToken verify(String encodedSet) {
+                return transmitters.get().verifier().verify(encodedSet);
+            }
+
+            // tells the metrics which issuers of rejected SETs are transmitters of the receiver
+            @Override
+            public boolean knowsIssuer(String issuer) {
+                return transmitters.get().verifier().knowsIssuer(issuer);
+            }
+        };
         SsfSetProcessor processor = new SsfSetProcessor(verifier, store, orderedHandlers(handlers));
         if (store != null) {
             // a handler may run longer than the lease: the claim is renewed meanwhile
@@ -105,6 +148,7 @@ public class SsfReceiverProducers {
         processor.setStreamVerifications(issuer -> transmitters.get().streamVerification(issuer));
         processor.setUnderstoodSubjectMembers(Set.copyOf(config.understoodSubjectMembers()));
         processor.setCriticalSubjectMembers(issuer -> transmitters.get().criticalSubjectMembers(issuer));
+        processor.setSubjectIssuers(issuer -> transmitters.get().subjectIssuers(issuer));
         return processor;
     }
 
@@ -118,7 +162,11 @@ public class SsfReceiverProducers {
     @DefaultBean
     public SsfPushHandler pushHandler(SsfSetProcessor processor, Instance<SsfTransmitters> transmitters,
             SsfReceiverMetrics metrics) {
-        SsfPushHandler handler = new SsfPushHandler(processor, issuer -> transmitters.get().pushAuthorizationHeader(issuer));
+        // with one transmitter the header is checked before the SET is even read; with
+        // several it depends on the issuer of the SET at the shared endpoint
+        SsfPushHandler handler = (config.configuredTransmitters().size() == 1)
+                ? new SsfPushHandler(processor, transmitters.get().all().get(0).getPushAuthorizationHeader())
+                : new SsfPushHandler(processor, issuer -> transmitters.get().pushAuthorizationHeader(issuer));
         handler.setMetrics(metrics);
         return handler;
     }
@@ -128,7 +176,8 @@ public class SsfReceiverProducers {
     @DefaultBean
     public SsfTransmitters transmitters(SsfHttpClient httpClient, SsfSetProcessor processor,
             SsfReceiverMetrics metrics, Instance<OidcTransmitterTokenProviders> oidcProviders,
-            Instance<SsfTransmitterCustomizer> customizers, Instance<SsfPollAckStore> ackStore) {
+            Instance<SsfTransmitterCustomizer> customizers, Instance<SsfPollAckStore> ackStore,
+            Instance<SsfClientAssertionProvider> clientAssertionProvider) {
         Map<String, SsfTransmitterConfig> configured = config.configuredTransmitters();
         if (configured.isEmpty()) {
             throw new ConfigurationException("quarkus.openid-ssf.receiver.transmitter-issuer: the issuer of the SSF "
@@ -139,9 +188,11 @@ public class SsfReceiverProducers {
         List<SsfTransmitterCustomizer> customizerList = customizers.stream().toList();
         List<SsfTransmitter> transmitters = new ArrayList<>();
         SsfPollAckStore acks = ackStore.isResolvable() ? ackStore.get() : null;
+        SsfClientAssertionProvider assertions = clientAssertionProvider.isResolvable() ? clientAssertionProvider.get()
+                : null;
         configured.forEach((name, transmitterConfig) -> {
             SsfTransmitter.Builder builder = SsfTransmitterFactory.builder(name, transmitterConfig, httpClient,
-                    processor, metrics, oidc, acks);
+                    processor, metrics, oidc, acks, assertions);
             customizerList.forEach(customizer -> customizer.customize(builder));
             transmitters.add(builder.build());
         });
