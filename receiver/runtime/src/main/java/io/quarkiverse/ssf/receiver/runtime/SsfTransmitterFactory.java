@@ -5,16 +5,20 @@ import java.net.URI;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.easyssf.core.SsfDeliveryMethod;
+import org.easyssf.core.http.SsfHttpClient;
 import org.easyssf.core.stream.SsfStreamConfiguration;
-import org.easyssf.receiver.http.SsfHttpClient;
+import org.easyssf.core.stream.SsfStreamRequest;
 import org.easyssf.receiver.metrics.SsfReceiverMetrics;
 import org.easyssf.receiver.poll.SsfPollAckStore;
 import org.easyssf.receiver.poll.SsfPoller;
 import org.easyssf.receiver.set.NimbusSsfSetVerifier;
+import org.easyssf.receiver.set.SsfSetMaxAgePolicy;
+import org.easyssf.receiver.set.SsfSetPolicies;
 import org.easyssf.receiver.set.SsfSetProcessor;
 import org.easyssf.receiver.set.SsfSetVerificationException;
 import org.easyssf.receiver.stream.SsfReceiverStream;
@@ -134,7 +138,43 @@ public final class SsfTransmitterFactory {
         verifier.setRequireTypeHeader(validation.requireTypeHeader());
         verifier.setSubjectCompatibilityMode(validation.subjectCompatibility());
         verifier.setClockSkew(validation.clockSkew());
+        configuredMaxAge(name, validation).ifPresent(verifier::addPolicy);
         return verifier;
+    }
+
+    /**
+     * How old the SETs of the transmitter may be, as the configuration says it:
+     * {@code set-validation.max-age} for all, and {@code set-validation.event-max-age} by
+     * event type, family or namespace. The verifier {@link #verifier} makes has this
+     * policy; the producer of the transmitters gives it to the verifier a transmitter has in
+     * the end with {@link SsfSetPolicies#apply}, which adds it where it is not there yet:
+     * two policies of the same configuration are equal.
+     *
+     * @return the policy, empty if the configuration says nothing of the age
+     * @throws ConfigurationException if an age is not positive or an event is not known
+     */
+    public static Optional<SsfSetMaxAgePolicy> configuredMaxAge(String name,
+            SsfTransmitterConfig.SetValidation validation) {
+        SsfSetMaxAgePolicy policy = maxAgePolicy(name, validation);
+        return policy.isEmpty() ? Optional.empty() : Optional.of(policy);
+    }
+
+    private static SsfSetMaxAgePolicy maxAgePolicy(String name, SsfTransmitterConfig.SetValidation validation) {
+        SsfSetMaxAgePolicy.Builder policy = SsfSetMaxAgePolicy.builder();
+        try {
+            validation.maxAge().ifPresent(policy::maxAge);
+        } catch (IllegalArgumentException e) {
+            throw new ConfigurationException(prefix(name) + "set-validation.max-age: " + e.getMessage(), e);
+        }
+        validation.eventMaxAge().forEach((event, maxAge) -> {
+            try {
+                policy.maxAgeOf(event, maxAge);
+            } catch (IllegalArgumentException e) {
+                throw new ConfigurationException(
+                        prefix(name) + "set-validation.event-max-age.\"" + event + "\": " + e.getMessage(), e);
+            }
+        });
+        return policy.build();
     }
 
     /**
@@ -393,7 +433,7 @@ public final class SsfTransmitterFactory {
                 || config.streamId().filter(id -> !id.isBlank()).isPresent();
     }
 
-    private static SsfStreamConfiguration desiredStream(String name, SsfTransmitterConfig config) {
+    private static SsfStreamRequest desiredStream(String name, SsfTransmitterConfig config) {
         List<String> eventsRequested = config.eventsRequested().orElse(List.of());
         if (eventsRequested.isEmpty()) {
             throw new ConfigurationException(prefix(name)
@@ -401,13 +441,13 @@ public final class SsfTransmitterFactory {
         }
         String description = config.receiverManaged().description().orElse(null);
         if (config.deliveryMethod() == SsfTransmitterConfig.DeliveryMethod.POLL) {
-            return SsfStreamConfiguration.poll(eventsRequested, description);
+            return SsfStreamRequest.poll(eventsRequested, description);
         }
         URI deliveryEndpointUrl = config.push().deliveryEndpointUrl()
                 .orElseThrow(() -> new ConfigurationException(prefix(name)
                         + "push.delivery-endpoint-url: a stream managed by the receiver needs the URL under which "
                         + "the transmitter reaches the push endpoint of this application"));
-        return SsfStreamConfiguration.push(deliveryEndpointUrl,
+        return SsfStreamRequest.push(deliveryEndpointUrl,
                 config.push().expectedAuthHeader().filter(header -> !header.isBlank()).orElse(null),
                 eventsRequested, description);
     }

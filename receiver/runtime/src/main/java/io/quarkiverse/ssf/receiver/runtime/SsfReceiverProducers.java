@@ -23,6 +23,8 @@ import org.easyssf.receiver.metrics.SsfReceiverMetrics;
 import org.easyssf.receiver.poll.SsfPollAckStore;
 import org.easyssf.receiver.push.SsfPushHandler;
 import org.easyssf.receiver.set.SsfJtiDedupStore;
+import org.easyssf.receiver.set.SsfSetPolicies;
+import org.easyssf.receiver.set.SsfSetPolicy;
 import org.easyssf.receiver.set.SsfSetProcessor;
 import org.easyssf.receiver.set.SsfSetVerifier;
 import org.easyssf.receiver.transmitter.SsfClientAssertionProvider;
@@ -177,7 +179,7 @@ public class SsfReceiverProducers {
     public SsfTransmitters transmitters(SsfHttpClient httpClient, SsfSetProcessor processor,
             SsfReceiverMetrics metrics, Instance<OidcTransmitterTokenProviders> oidcProviders,
             Instance<SsfTransmitterCustomizer> customizers, Instance<SsfPollAckStore> ackStore,
-            Instance<SsfClientAssertionProvider> clientAssertionProvider) {
+            Instance<SsfClientAssertionProvider> clientAssertionProvider, Instance<SsfSetPolicy> setPolicies) {
         Map<String, SsfTransmitterConfig> configured = config.configuredTransmitters();
         if (configured.isEmpty()) {
             throw new ConfigurationException("quarkus.openid-ssf.receiver.transmitter-issuer: the issuer of the SSF "
@@ -186,6 +188,7 @@ public class SsfReceiverProducers {
         }
         OidcTransmitterTokenProviders oidc = oidcProviders.isResolvable() ? oidcProviders.get() : null;
         List<SsfTransmitterCustomizer> customizerList = customizers.stream().toList();
+        List<SsfSetPolicy> policies = setPolicies.stream().toList();
         List<SsfTransmitter> transmitters = new ArrayList<>();
         SsfPollAckStore acks = ackStore.isResolvable() ? ackStore.get() : null;
         SsfClientAssertionProvider assertions = clientAssertionProvider.isResolvable() ? clientAssertionProvider.get()
@@ -194,6 +197,14 @@ public class SsfReceiverProducers {
             SsfTransmitter.Builder builder = SsfTransmitterFactory.builder(name, transmitterConfig, httpClient,
                     processor, metrics, oidc, acks, assertions);
             customizerList.forEach(customizer -> customizer.customize(builder));
+            // after the customizers: whatever verifier the transmitter ends up with is held
+            // to the age the configuration says, then to the policies of the application
+            if (builder.verifier() != null) {
+                List<SsfSetPolicy> all = new ArrayList<>();
+                SsfTransmitterFactory.configuredMaxAge(name, transmitterConfig.setValidation()).ifPresent(all::add);
+                all.addAll(policies);
+                builder.verifier(SsfSetPolicies.apply(builder.verifier(), all));
+            }
             transmitters.add(builder.build());
         });
         try {

@@ -814,6 +814,58 @@ endif::add-copy-button-to-env-var[]
 |link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
 |`+++60S+++`
 
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-max-age]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-max-age[`quarkus.openid-ssf.receiver.set-validation.max-age`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.set-validation.max-age+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".set-validation.max-age`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".set-validation.max-age+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+How long ago a SET may have been issued (`iat`); any age if not set. Has to be longer than the transmitter keeps trying to deliver a SET.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_SET_VALIDATION_MAX_AGE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_SET_VALIDATION_MAX_AGE+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-event-max-age-event-max-age]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-event-max-age-event-max-age[`quarkus.openid-ssf.receiver.set-validation.event-max-age."event-max-age"`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.set-validation.event-max-age."event-max-age"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+`quarkus.openid-ssf.receiver."transmitter-name".set-validation.event-max-age."event-max-age"`
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver."transmitter-name".set-validation.event-max-age."event-max-age"+++[]
+endif::add-copy-button-to-config-props[]
+
+[.description]
+--
+How long ago a SET with an event of a type or a family may have been issued, in place of `max-age`: by the alias or URI of an event type, by `caep`, `risc`, `scim`, `wise` or `ssf` for all event types of that family, or by what the URIs of the event types of an application start with, ending in `/` or `:`. A URI as key is quoted: `event-max-age."https://events.example.com/"=5m`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_SET_VALIDATION_EVENT_MAX_AGE__EVENT_MAX_AGE_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_SET_VALIDATION_EVENT_MAX_AGE__EVENT_MAX_AGE_+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Map<String,Duration>]
+|
+
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-allow-any-audience]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-set-validation-allow-any-audience[`quarkus.openid-ssf.receiver.set-validation.allow-any-audience`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.receiver.set-validation.allow-any-audience+++[]
