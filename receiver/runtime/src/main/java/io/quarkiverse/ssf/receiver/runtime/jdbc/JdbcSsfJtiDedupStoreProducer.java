@@ -9,11 +9,11 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import org.easyssf.core.jdbc.SsfJdbcOperations;
 import org.easyssf.receiver.jdbc.JdbcSsfExpiringStore;
 import org.easyssf.receiver.jdbc.JdbcSsfJtiDedupStore;
 import org.easyssf.receiver.jdbc.JdbcSsfSchema;
 import org.easyssf.receiver.jdbc.JdbcSsfStoreCleanup;
-import org.easyssf.receiver.jdbc.SsfJdbcOperations;
 import org.easyssf.receiver.poll.SsfPollAckStore;
 import org.easyssf.receiver.set.InMemorySsfJtiDedupStore;
 import org.easyssf.receiver.set.SsfJtiDedupStore;
@@ -60,7 +60,8 @@ public class JdbcSsfJtiDedupStoreProducer {
         String table = JdbcSsfSchema.processedSetTable(tablePrefix);
         SsfJdbcOperations operations = JdbcSsfStores.operations(dataSource);
         JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createProcessedSetTable(tablePrefix),
-                JdbcSsfSchema.processedSetUpgrades(tablePrefix), jdbc.initializeSchema(), JdbcSsfStores.SCHEMA_HINT);
+                JdbcSsfSchema.processedSetUpgrades(tablePrefix), JdbcSsfStores.prepareSchema(operations, jdbc),
+                JdbcSsfStores.SCHEMA_HINT);
         JdbcSsfJtiDedupStore store = new JdbcSsfJtiDedupStore(operations, tablePrefix);
         store.setRetention(config.dedup().retention());
         store.setLease(config.dedup().lease());

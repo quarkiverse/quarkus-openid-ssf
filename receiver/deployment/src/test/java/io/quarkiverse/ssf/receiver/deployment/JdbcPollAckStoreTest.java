@@ -21,10 +21,10 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import org.easyssf.core.event.SsfSubjectIdentifiers;
-import org.easyssf.receiver.http.JdkSsfHttpClient;
-import org.easyssf.receiver.http.SsfHttpClient;
-import org.easyssf.receiver.http.SsfHttpRequest;
-import org.easyssf.receiver.http.SsfHttpResponse;
+import org.easyssf.core.http.JdkSsfHttpClient;
+import org.easyssf.core.http.SsfHttpClient;
+import org.easyssf.core.http.SsfHttpRequest;
+import org.easyssf.core.http.SsfHttpResponse;
 import org.easyssf.receiver.jdbc.JdbcSsfPollAckStore;
 import org.easyssf.receiver.jdbc.JdbcSsfStoreCleanup;
 import org.easyssf.receiver.poll.SsfPollAckStore;

@@ -37,7 +37,7 @@
         -->
         <dependency>
             <groupId>org.easyssf</groupId>
-            <artifactId>easyssf-test-conformance</artifactId>
+            <artifactId>easyssf-test-conformance-receiver</artifactId>
             <version>${easyssf.version}</version>
         </dependency>
         <dependency>

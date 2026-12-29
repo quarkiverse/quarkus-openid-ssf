@@ -16,9 +16,9 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import org.easyssf.core.event.SsfEventToken;
+import org.easyssf.core.http.JdkSsfHttpClient;
+import org.easyssf.core.http.SsfHttpClient;
 import org.easyssf.receiver.event.SsfEventHandler;
-import org.easyssf.receiver.http.JdkSsfHttpClient;
-import org.easyssf.receiver.http.SsfHttpClient;
 import org.easyssf.receiver.metrics.SsfReceiverMetrics;
 import org.easyssf.receiver.poll.SsfPollAckStore;
 import org.easyssf.receiver.push.SsfPushHandler;

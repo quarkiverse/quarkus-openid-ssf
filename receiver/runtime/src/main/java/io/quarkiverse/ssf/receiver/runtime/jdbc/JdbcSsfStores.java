@@ -1,9 +1,14 @@
 package io.quarkiverse.ssf.receiver.runtime.jdbc;
 
+import java.util.List;
+
 import javax.sql.DataSource;
 
-import org.easyssf.receiver.jdbc.DataSourceSsfJdbcOperations;
-import org.easyssf.receiver.jdbc.SsfJdbcOperations;
+import org.easyssf.core.jdbc.DataSourceSsfJdbcOperations;
+import org.easyssf.core.jdbc.SsfJdbcMigrator;
+import org.easyssf.core.jdbc.SsfJdbcOperations;
+import org.easyssf.receiver.jdbc.JdbcSsfSchema;
+import org.jboss.logging.Logger;
 
 import io.quarkiverse.ssf.receiver.runtime.SsfReceiverConfig;
 import io.quarkus.arc.InjectableInstance;
@@ -17,6 +22,8 @@ final class JdbcSsfStores {
     static final String SCHEMA_HINT = "set quarkus.openid-ssf.receiver.jdbc.initialize-schema=true to have "
             + "it created or upgraded on startup, or quarkus.openid-ssf.receiver.jdbc.enabled=false to keep the state "
             + "of the receiver in memory";
+
+    private static final Logger LOG = Logger.getLogger(JdbcSsfStores.class);
 
     private JdbcSsfStores() {
     }
@@ -37,5 +44,35 @@ final class JdbcSsfStores {
 
     static SsfJdbcOperations operations(InjectableInstance<DataSource> dataSource) {
         return new DataSourceSsfJdbcOperations(dataSource.get());
+    }
+
+    /**
+     * Brings the tables of the receiver to the schema of the release with
+     * {@code jdbc.initialize-schema=true}: all tables of the stores, by the numbered
+     * migrations of easyssf, each applied once (also by one of several instances that
+     * start together). With {@code false} tables the library versioned have to be at the
+     * version of the release; an installation with a migration tool of its own has no
+     * rows of the receiver in the version table and is taken at its word.
+     *
+     * @return whether the tables may be created and changed
+     */
+    static boolean prepareSchema(SsfJdbcOperations operations, SsfReceiverConfig.Jdbc jdbc) {
+        String tablePrefix = jdbc.tablePrefix();
+        if (jdbc.initializeSchema()) {
+            List<SsfJdbcMigrator.Migration> applied = JdbcSsfSchema.migrate(operations, tablePrefix);
+            if (!applied.isEmpty()) {
+                LOG.infof("Brought the tables of the SSF receiver to schema version %s: %s",
+                        applied.get(applied.size() - 1).version(),
+                        applied.stream().map(migration -> migration.version() + " " + migration.description()).toList());
+            }
+            return true;
+        }
+        String mismatch = JdbcSsfSchema.mismatch(operations, tablePrefix);
+        if (mismatch != null) {
+            throw new IllegalStateException("The tables of the SSF receiver are not at the schema of this release: "
+                    + mismatch + ". Apply the scripts in " + JdbcSsfSchema.MIGRATION_LOCATION
+                    + ", or set quarkus.openid-ssf.receiver.jdbc.initialize-schema=true to have them applied on startup");
+        }
+        return false;
     }
 }

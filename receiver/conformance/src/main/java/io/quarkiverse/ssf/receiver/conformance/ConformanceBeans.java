@@ -14,8 +14,8 @@ import javax.net.ssl.X509TrustManager;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 
-import org.easyssf.receiver.http.JdkSsfHttpClient;
-import org.easyssf.receiver.http.SsfHttpClient;
+import org.easyssf.core.http.JdkSsfHttpClient;
+import org.easyssf.core.http.SsfHttpClient;
 import org.easyssf.test.conformance.receiver.ConformanceReceiverSettings;
 import org.easyssf.test.conformance.receiver.ConformanceRunner;
 import org.easyssf.test.conformance.receiver.ConformanceSuiteModules;

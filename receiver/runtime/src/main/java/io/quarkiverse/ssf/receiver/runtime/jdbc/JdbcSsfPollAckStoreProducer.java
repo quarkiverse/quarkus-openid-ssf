@@ -6,9 +6,9 @@ import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import org.easyssf.core.jdbc.SsfJdbcOperations;
 import org.easyssf.receiver.jdbc.JdbcSsfPollAckStore;
 import org.easyssf.receiver.jdbc.JdbcSsfSchema;
-import org.easyssf.receiver.jdbc.SsfJdbcOperations;
 import org.easyssf.receiver.poll.InMemorySsfPollAckStore;
 import org.easyssf.receiver.poll.SsfPollAckStore;
 import org.jboss.logging.Logger;
@@ -51,7 +51,7 @@ public class JdbcSsfPollAckStoreProducer {
         String table = JdbcSsfSchema.pollAckTable(tablePrefix);
         SsfJdbcOperations operations = JdbcSsfStores.operations(dataSource);
         JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createPollAckTable(tablePrefix),
-                jdbc.initializeSchema(), JdbcSsfStores.SCHEMA_HINT);
+                JdbcSsfStores.prepareSchema(operations, jdbc), JdbcSsfStores.SCHEMA_HINT);
         JdbcSsfPollAckStore store = new JdbcSsfPollAckStore(operations, tablePrefix);
         store.setRetention(jdbc.ackRetention());
         store.setDeleteBatchSize(jdbc.ackDeleteBatchSize());
