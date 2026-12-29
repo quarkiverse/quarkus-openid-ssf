@@ -179,7 +179,8 @@ public class SsfReceiverProducers {
     public SsfTransmitters transmitters(SsfHttpClient httpClient, SsfSetProcessor processor,
             SsfReceiverMetrics metrics, Instance<OidcTransmitterTokenProviders> oidcProviders,
             Instance<SsfTransmitterCustomizer> customizers, Instance<SsfPollAckStore> ackStore,
-            Instance<SsfClientAssertionProvider> clientAssertionProvider, Instance<SsfSetPolicy> setPolicies) {
+            Instance<SsfClientAssertionProvider> clientAssertionProvider, Instance<SsfSetPolicy> setPolicies,
+            Instance<SsfJtiDedupStore> dedupStore) {
         Map<String, SsfTransmitterConfig> configured = config.configuredTransmitters();
         if (configured.isEmpty()) {
             throw new ConfigurationException("quarkus.openid-ssf.receiver.transmitter-issuer: the issuer of the SSF "
@@ -191,6 +192,7 @@ public class SsfReceiverProducers {
         List<SsfSetPolicy> policies = setPolicies.stream().toList();
         List<SsfTransmitter> transmitters = new ArrayList<>();
         SsfPollAckStore acks = ackStore.isResolvable() ? ackStore.get() : null;
+        SsfJtiDedupStore dedup = (config.dedup().enabled() && dedupStore.isResolvable()) ? dedupStore.get() : null;
         SsfClientAssertionProvider assertions = clientAssertionProvider.isResolvable() ? clientAssertionProvider.get()
                 : null;
         configured.forEach((name, transmitterConfig) -> {
@@ -205,7 +207,21 @@ public class SsfReceiverProducers {
                 all.addAll(policies);
                 builder.verifier(SsfSetPolicies.apply(builder.verifier(), all));
             }
-            transmitters.add(builder.build());
+            SsfTransmitter transmitter = builder.build();
+            // said now and not with the first SET or poll: the stores in a database keep an
+            // issuer of 255 characters, and the poller is known by the issuer
+            try {
+                if (dedup != null) {
+                    dedup.requireStorableIssuer(transmitter.getIssuer());
+                }
+                if (acks != null) {
+                    acks.requireStorableIssuer(transmitter.getIssuer());
+                }
+            } catch (IllegalArgumentException e) {
+                throw new ConfigurationException(
+                        SsfTransmitterFactory.prefix(name) + "transmitter-issuer: " + e.getMessage(), e);
+            }
+            transmitters.add(transmitter);
         });
         try {
             SsfTransmitters all = new SsfTransmitters(transmitters);
