@@ -94,6 +94,7 @@
                                             <exclude>io.quarkiverse.openid-ssf:*-example-*</exclude>
                                             <exclude>io.quarkiverse.openid-ssf:*-conformance</exclude>
                                             <exclude>io.quarkiverse.openid-ssf:quarkus-openid-ssf-docs</exclude>
+                                            <exclude>io.quarkiverse.openid-ssf:quarkus-openid-ssf-transmitter*</exclude>
                                         </excludes>
                                     </modules>
                                 </bom>
@@ -106,6 +107,17 @@
     </build>
 
     <profiles>
+        <!--
+            The transmitter extension, a testbed for the unpublished easyssf-transmitter: it needs a
+            local install of easyssf and is neither built by default nor released. Build it with
+            -Ptransmitter.
+        -->
+        <profile>
+            <id>transmitter</id>
+            <modules>
+                <module>transmitter</module>
+            </modules>
+        </profile>
         <profile>
             <id>docs</id>
             <activation>

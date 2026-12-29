@@ -45,3 +45,5 @@ build/
 
 ### Node / Antora docs ###
 node_modules/
+# generated when the transmitter testbed (-Ptransmitter) was built locally; not documented yet
+docs/modules/ROOT/pages/includes/quarkus-openid-ssf-transmitter*.adoc
