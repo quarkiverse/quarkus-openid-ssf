@@ -78,6 +78,28 @@ public interface SsfReceiverConfig {
     Map<String, String> eventAliases();
 
     /**
+     * What an event does, by event type: the alias or the URI of an event type as key,
+     * the name of an action as value.
+     *
+     * <pre>
+     *   quarkus.openid-ssf.receiver.event-actions.CaepSessionRevoked=revoke-tokens
+     *   quarkus.openid-ssf.receiver.event-actions.CaepCredentialChange=log
+     *   quarkus.openid-ssf.receiver.event-actions."https://events.acme.example/login"=ignore
+     * </pre>
+     *
+     * <p>
+     * {@code log} logs the event and its subject and does nothing else, to see what a
+     * transmitter sends before acting on it. {@code ignore} does nothing, which takes an
+     * entry of another configuration source away. Any other name is that of an
+     * {@code SsfEventAction} bean of the application; a name no bean has fails the
+     * start. A bean named {@code log} takes the place of the built-in action. The
+     * {@code SsfEventHandler} beans of the application see every event as before,
+     * whatever its type is mapped to here, and run first.
+     */
+    @ConfigDocMapKey("event-type")
+    Map<String, String> eventActions();
+
+    /**
      * The members of a complex subject the application interprets. A transmitter can
      * declare members critical ({@code critical_subject_members} in its metadata); a SET
      * whose subject has such a member that is not listed here is rejected as

@@ -12,12 +12,15 @@ import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.inject.Disposes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
+import jakarta.enterprise.inject.Typed;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import org.easyssf.core.event.SsfEventToken;
 import org.easyssf.core.http.JdkSsfHttpClient;
 import org.easyssf.core.http.SsfHttpClient;
+import org.easyssf.receiver.event.SsfEventAction;
+import org.easyssf.receiver.event.SsfEventActionHandler;
 import org.easyssf.receiver.event.SsfEventHandler;
 import org.easyssf.receiver.metrics.SsfReceiverMetrics;
 import org.easyssf.receiver.poll.SsfPollAckStore;
@@ -33,6 +36,7 @@ import org.easyssf.receiver.transmitter.SsfTransmitters;
 import org.jboss.logging.Logger;
 
 import io.quarkiverse.ssf.receiver.runtime.auth.OidcTransmitterTokenProviders;
+import io.quarkiverse.ssf.receiver.runtime.event.SsfEventActions;
 import io.quarkiverse.ssf.receiver.runtime.event.SsfEventAliases;
 import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.InjectableInstance;
@@ -127,7 +131,8 @@ public class SsfReceiverProducers {
     @Singleton
     @DefaultBean
     public SsfSetProcessor setProcessor(Instance<SsfTransmitters> transmitters, Instance<SsfJtiDedupStore> dedupStore,
-            InjectableInstance<SsfEventHandler> handlers, SsfReceiverMetrics metrics) {
+            InjectableInstance<SsfEventHandler> handlers, SsfEventActionHandler eventActions,
+            SsfReceiverMetrics metrics) {
         SsfJtiDedupStore store = config.dedup().enabled() ? dedupStore.get() : null;
         SsfSetVerifier verifier = new SsfSetVerifier() {
             @Override
@@ -141,7 +146,8 @@ public class SsfReceiverProducers {
                 return transmitters.get().verifier().knowsIssuer(issuer);
             }
         };
-        SsfSetProcessor processor = new SsfSetProcessor(verifier, store, orderedHandlers(handlers));
+        SsfSetProcessor processor = new SsfSetProcessor(verifier, store, withActions(orderedHandlers(handlers),
+                eventActions));
         if (store != null) {
             // a handler may run longer than the lease: the claim is renewed meanwhile
             processor.setClaimRenewal(config.dedup().lease().dividedBy(3));
@@ -233,6 +239,34 @@ public class SsfReceiverProducers {
         } catch (IllegalArgumentException e) {
             throw new ConfigurationException("quarkus.openid-ssf.receiver: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Applies the actions of {@code event-actions.*}: the built-in {@code log} and the
+     * {@link SsfEventAction} beans of the application, by their names. It is a bean of
+     * its own type only, so that the application without an {@link SsfEventHandler} bean
+     * keeps the default one, and it is not one of the handlers an application orders.
+     */
+    @Produces
+    @Singleton
+    @DefaultBean
+    @Typed(SsfEventActionHandler.class)
+    public SsfEventActionHandler eventActionHandler(InjectableInstance<SsfEventAction> actions) {
+        List<InstanceHandle<SsfEventAction>> handles = new ArrayList<>();
+        actions.handles().forEach(handles::add);
+        handles.sort(Comparator.comparingInt((InstanceHandle<SsfEventAction> h) -> h.getBean().getPriority())
+                .reversed());
+        return SsfEventActions.handler(config, handles.stream().map(InstanceHandle::get).toList());
+    }
+
+    /** The handlers of the application, then the actions of the configuration. */
+    private static List<SsfEventHandler> withActions(List<SsfEventHandler> handlers, SsfEventActionHandler actions) {
+        List<SsfEventHandler> all = new ArrayList<>(handlers);
+        // one the application declared as an SsfEventHandler bean is among them already
+        if (!all.contains(actions)) {
+            all.add(actions);
+        }
+        return all;
     }
 
     /**
