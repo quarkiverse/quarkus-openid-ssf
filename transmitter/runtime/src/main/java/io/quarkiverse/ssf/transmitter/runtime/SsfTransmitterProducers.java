@@ -20,7 +20,6 @@ import jakarta.enterprise.inject.Typed;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import org.easyssf.core.event.SsfEventTypes;
 import org.easyssf.core.http.JdkSsfHttpClient;
 import org.easyssf.core.http.SsfHttpClient;
 import org.easyssf.transmitter.SsfTransmitter;
@@ -109,15 +108,13 @@ public class SsfTransmitterProducers {
     @Inject
     SsfTransmitterConfig config;
 
+    @Inject
+    SsfConfig sharedConfig;
+
+    /** The event families and aliases of {@code quarkus.openid-ssf.*}, before a bean resolves an event type. */
     @PostConstruct
-    void registerEventAliases() {
-        config.eventAliases().forEach((alias, uri) -> {
-            try {
-                SsfEventTypes.registerAlias(alias, uri);
-            } catch (IllegalArgumentException e) {
-                throw new ConfigurationException(PREFIX + "event-aliases." + alias + ": " + e.getMessage(), e);
-            }
-        });
+    void registerEventTypes() {
+        sharedConfig.apply();
     }
 
     // ---- the transmitter of the configuration

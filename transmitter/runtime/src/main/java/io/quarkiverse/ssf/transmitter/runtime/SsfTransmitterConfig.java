@@ -210,12 +210,6 @@ public interface SsfTransmitterConfig {
      */
     Metrics metrics();
 
-    /**
-     * Aliases for event type URIs, keyed by alias, valued by URI.
-     */
-    @ConfigDocMapKey("alias")
-    Map<String, String> eventAliases();
-
     enum DefaultSubjects {
         ALL,
         NONE
