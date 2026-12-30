@@ -4,8 +4,10 @@ import static io.restassured.RestAssured.given;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.easyssf.core.event.SsfEventTypes;
+import org.jboss.shrinkwrap.api.spec.JavaArchive;
 
 import io.quarkus.test.QuarkusUnitTest;
 import io.restassured.http.ContentType;
@@ -25,8 +27,14 @@ final class Transmitters {
 
     /** A transmitter with the receiver {@code demo}; the receiver extension, on the class path too, is off. */
     static QuarkusUnitTest test(Class<?>... classes) {
+        return test(jar -> {
+        }, classes);
+    }
+
+    /** As {@link #test(Class...)}, with more in the archive of the application than classes. */
+    static QuarkusUnitTest test(Consumer<JavaArchive> archive, Class<?>... classes) {
         return new QuarkusUnitTest()
-                .withApplicationRoot(jar -> jar.addClasses(Transmitters.class).addClasses(classes))
+                .withApplicationRoot(jar -> archive.accept(jar.addClasses(Transmitters.class).addClasses(classes)))
                 .overrideConfigKey("quarkus.openid-ssf.receiver.enabled", "false")
                 // quarkus-oidc is on the class path for SsfTransmitterWithOidcTest only
                 .overrideConfigKey("quarkus.keycloak.devservices.enabled", "false")
