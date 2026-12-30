@@ -12,7 +12,6 @@ on:
       - '*.adoc'
       - '*.txt'
       - '.all-contributorsrc'
-      - 'design/**'
   pull_request:
     paths-ignore:
       - '.gitignore'
@@ -22,7 +21,6 @@ on:
       - '*.adoc'
       - '*.txt'
       - '.all-contributorsrc'
-      - 'design/**'
 
 permissions:
   contents: read

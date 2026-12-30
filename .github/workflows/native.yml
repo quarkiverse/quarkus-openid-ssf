@@ -8,14 +8,12 @@ on:
       - '**.adoc'
       - '**.txt'
       - 'LICENSE'
-      - 'design/**'
   pull_request:
     paths-ignore:
       - '**.md'
       - '**.adoc'
       - '**.txt'
       - 'LICENSE'
-      - 'design/**'
   schedule:
     # Weekly run catches drift when transitive Quarkus / Mandrel releases
     # change native compatibility under our feet.

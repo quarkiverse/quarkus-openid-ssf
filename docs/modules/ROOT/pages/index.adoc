@@ -142,12 +142,6 @@ and identity provider for the tests of an application: metadata, JWK Set,
 signed SETs and access tokens, a token endpoint, the stream API and a poll
 endpoint. The examples show a `QuarkusTestResourceLifecycleManager` around it.
 
-=== Architecture
-
-For the "why is the code shaped this way" view — module layout, startup
-observer priorities, hot-path flow, build-time decisions — see
-https://github.com/quarkiverse/quarkus-openid-ssf/blob/main/design/receiver.md[`design/receiver.md`].
-
 [[extension-configuration-reference]]
 === Configuration Reference
 
