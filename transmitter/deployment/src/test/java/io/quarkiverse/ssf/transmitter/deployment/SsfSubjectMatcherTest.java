@@ -63,10 +63,9 @@ public class SsfSubjectMatcherTest {
 
     private static String streamWith(Map<String, Object> subject) {
         String streamId = (String) Transmitters.createPollStream().get("stream_id");
-        // REST Assured sends the colon percent-encoded, which is the same endpoint
         given().auth().oauth2(Transmitters.TOKEN).contentType(ContentType.JSON)
                 .body(Map.of("stream_id", streamId, "subject", subject))
-                .when().post("/ssf/subjects:add")
+                .when().post("/ssf/subjects/add")
                 .then().statusCode(200);
         return streamId;
     }
