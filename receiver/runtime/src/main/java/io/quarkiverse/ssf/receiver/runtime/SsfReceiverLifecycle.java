@@ -44,6 +44,8 @@ public class SsfReceiverLifecycle {
 
     private volatile SsfTransmitters started;
 
+    private volatile JdbcSsfStoreCleanup startedCleanup;
+
     @SuppressWarnings("removal")
     private void warnOfDeprecatedAliases() {
         if (!config.eventAliases().isEmpty()) {
@@ -68,6 +70,7 @@ public class SsfReceiverLifecycle {
             JdbcSsfStoreCleanup cleanup = storeCleanup.get();
             if (cleanup.isEnabled()) {
                 cleanup.start();
+                startedCleanup = cleanup;
                 LOG.infof("Expired rows of the SSF receiver tables are purged every %s", config.jdbc().cleanupInterval());
             }
         }
@@ -79,8 +82,12 @@ public class SsfReceiverLifecycle {
         if (all != null) {
             all.stop();
         }
-        if (storeCleanup.isResolvable()) {
-            storeCleanup.get().stop();
+        // only what was started: asking for the bean here would create it, and with it the
+        // stores and their tables, in an application whose receiver is switched off
+        JdbcSsfStoreCleanup cleanup = startedCleanup;
+        startedCleanup = null;
+        if (cleanup != null) {
+            cleanup.stop();
         }
     }
 
