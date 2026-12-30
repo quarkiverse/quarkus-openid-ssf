@@ -15,8 +15,8 @@ import io.restassured.http.ContentType;
 
 /**
  * With {@code subject-management-enabled=false} the transmitter has no Add Subject and no
- * Remove Subject Endpoint: its metadata names none, and they are not there for a receiver
- * with a token either.
+ * Remove Subject Endpoint: its metadata names none, and they are not there, for a receiver
+ * with a token and for a caller without one.
  */
 public class SsfSubjectManagementDisabledTest {
 
@@ -40,5 +40,8 @@ public class SsfSubjectManagementDisabledTest {
                 .when().post("/ssf/subjects/add").then().statusCode(404);
         given().auth().oauth2(Transmitters.TOKEN).contentType(ContentType.JSON).body(body)
                 .when().post("/ssf/subjects/remove").then().statusCode(404);
+        // whoever asks: not 401 for a caller without a token, as for any path that is no endpoint
+        given().contentType(ContentType.JSON).body(body).when().post("/ssf/subjects/add").then().statusCode(404);
+        given().when().get("/ssf/subjects/add").then().statusCode(404);
     }
 }
