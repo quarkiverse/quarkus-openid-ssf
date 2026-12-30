@@ -11,6 +11,11 @@
     <artifactId>quarkus-openid-ssf-receiver-deployment</artifactId>
     <name>Quarkus OpenID SSF - Receiver - Deployment</name>
 
+    <properties>
+        <ssf.test.groups />
+        <ssf.test.excluded-groups>databases</ssf.test.excluded-groups>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -77,6 +82,14 @@
 
     <build>
         <plugins>
+            <!-- the tests on other databases than H2 need Docker: with -Pdatabases only -->
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <groups>${ssf.test.groups}</groups>
+                    <excludedGroups>${ssf.test.excluded-groups}</excludedGroups>
+                </configuration>
+            </plugin>
             <plugin>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
@@ -91,4 +104,27 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <!--
+            Runs the tests with the tag "databases", and only those: the JDBC stores on PostgreSQL,
+            in a container of the Dev Services. Needs Docker, and a clean build:
+            Quarkus keeps the class path of the tests in target, where the one without this profile
+            has no other driver than H2. Not on Oracle or SQL Server: easyssf
+            has the tables of the receiver for H2, PostgreSQL, MySQL and MariaDB.
+        -->
+        <profile>
+            <id>databases</id>
+            <properties>
+                <ssf.test.groups>databases</ssf.test.groups>
+                <ssf.test.excluded-groups />
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>io.quarkus</groupId>
+                    <artifactId>quarkus-jdbc-postgresql-deployment</artifactId>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 </project>
