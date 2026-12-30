@@ -22,5 +22,8 @@
     <modules>
         <module>runtime</module>
         <module>deployment</module>
+        <module>examples/example-transmitter</module>
+        <module>examples/example-multi-tenant-transmitter</module>
+        <module>examples/example-relay</module>
     </modules>
 </project>
