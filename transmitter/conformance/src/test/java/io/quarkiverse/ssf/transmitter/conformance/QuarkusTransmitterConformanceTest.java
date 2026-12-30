@@ -1,13 +1,24 @@
 package io.quarkiverse.ssf.transmitter.conformance;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Set;
 
+import javax.sql.DataSource;
+
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
 import org.easyssf.test.conformance.ConformanceApiClient.PlanModule;
 import org.easyssf.test.conformance.ConformanceSuite;
 import org.easyssf.test.conformance.transmitter.AbstractTransmitterConformanceTest;
 import org.easyssf.transmitter.SsfTransmitter;
+import org.easyssf.transmitter.jdbc.JdbcSsfStreamStore;
+import org.easyssf.transmitter.stream.SsfStreamStore;
+import org.junit.jupiter.api.BeforeAll;
 
 import io.quarkus.test.common.TestResourceScope;
 import io.quarkus.test.common.WithTestResource;
@@ -29,6 +40,9 @@ abstract class QuarkusTransmitterConformanceTest extends AbstractTransmitterConf
     @Inject
     SsfTransmitter transmitter;
 
+    @Inject
+    SsfStreamStore streamStore;
+
     @Override
     protected String issuer(ConformanceSuite suite) {
         return ConformanceSuiteResource.issuer(suite);
@@ -44,6 +58,26 @@ abstract class QuarkusTransmitterConformanceTest extends AbstractTransmitterConf
         // a receiver has one stream here: the second create is answered with 409
         return POLL_ENDPOINT_PER_STREAM_MODULE.equals(module.name()) ? Set.of("PASSED", "SKIPPED")
                 : super.acceptedResults(module);
+    }
+
+    @Inject
+    Instance<DataSource> dataSource;
+
+    /**
+     * With one of the profiles {@code store-*} the transmitter keeps its streams and its
+     * outbox in the database the profile names: said here, so that a run that was meant
+     * for a database and ran in memory fails.
+     */
+    @BeforeAll
+    void storeIsTheOneOfTheRun() throws SQLException {
+        String store = System.getProperty("cts.store");
+        if (store == null || store.isBlank()) {
+            return;
+        }
+        assertInstanceOf(JdbcSsfStreamStore.class, streamStore);
+        try (Connection connection = dataSource.get().getConnection()) {
+            assertEquals(store, connection.getMetaData().getDatabaseProductName());
+        }
     }
 
     @Override

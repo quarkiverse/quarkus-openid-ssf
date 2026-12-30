@@ -8,6 +8,20 @@ the extension it is a testbed: built with `-Ptransmitter` only and not published
 mvn -Ptransmitter,conformance test -pl transmitter/conformance   # needs Docker
 ```
 
+The same plans with the streams and the outbox of the transmitter in a database, through the JDBC
+stores. The Dev Services of Quarkus start the database for the run; `clean`, as Quarkus keeps the
+class path of the tests in `target`:
+
+```sh
+mvn -Ptransmitter,conformance,store-postgresql clean test -pl transmitter/conformance
+mvn -Ptransmitter,conformance,store-oracle clean test -pl transmitter/conformance
+mvn -Ptransmitter,conformance,store-sqlserver clean test -pl transmitter/conformance
+```
+
+Each profile puts one JDBC driver on the class path of the tests, by which Quarkus knows the kind of
+the datasource. The image of SQL Server needs its license accepted, which
+`src/test/resources/container-license-acceptance.txt` does.
+
 - The application under test is the extension and its configuration, see
   [`application.properties`](src/main/resources/application.properties). It adds one thing the suite
   needs and an application would not have:
