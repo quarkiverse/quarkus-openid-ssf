@@ -6,6 +6,7 @@ import java.util.Base64;
 import java.util.Map;
 
 import org.easyssf.transmitter.auth.oauth2.SsfAccessTokenVerifier;
+import org.jboss.logging.Logger;
 
 import io.quarkus.oidc.AccessTokenCredential;
 import io.quarkus.oidc.TenantIdentityProvider;
@@ -24,6 +25,8 @@ import io.vertx.core.json.JsonObject;
  * transmitter are: the keys of the provider may have to be read.
  */
 public final class OidcSsfAccessTokenVerifier implements SsfAccessTokenVerifier {
+
+    private static final Logger LOG = Logger.getLogger(OidcSsfAccessTokenVerifier.class);
 
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
@@ -44,6 +47,7 @@ public final class OidcSsfAccessTokenVerifier implements SsfAccessTokenVerifier 
             provider.authenticate(new AccessTokenCredential(token)).await().atMost(TIMEOUT);
         } catch (AuthenticationFailedException e) {
             // a bad token, and nothing that is wrong with the provider
+            LOG.debugf("The OIDC tenant refused an access token: %s", e.getMessage());
             return null;
         }
         try {
