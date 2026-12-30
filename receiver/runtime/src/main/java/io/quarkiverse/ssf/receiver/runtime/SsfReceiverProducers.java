@@ -209,12 +209,13 @@ public class SsfReceiverProducers {
             }
             SsfTransmitter transmitter = builder.build();
             // said now and not with the first SET or poll: the stores in a database keep an
-            // issuer of 255 characters, and the poller is known by the issuer
+            // issuer of 255 characters, and the poller is known by the issuer. Only of a
+            // store that is used: the one for acknowledgements is there without a poller too
             try {
                 if (dedup != null) {
                     dedup.requireStorableIssuer(transmitter.getIssuer());
                 }
-                if (acks != null) {
+                if (acks != null && transmitter.getPoller() != null) {
                     acks.requireStorableIssuer(transmitter.getIssuer());
                 }
             } catch (IllegalArgumentException e) {
