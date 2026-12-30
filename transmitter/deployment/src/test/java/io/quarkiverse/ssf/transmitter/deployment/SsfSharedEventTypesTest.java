@@ -16,8 +16,8 @@ import io.quarkus.test.QuarkusUnitTest;
 
 /**
  * The event types of an application are declared once at {@code quarkus.openid-ssf.*},
- * for the receiver and the transmitter alike: the transmitter supports an event type by
- * the alias declared there.
+ * for the receiver and the transmitter alike: the transmitter supports the event types
+ * of a family declared there by the name of the family.
  */
 public class SsfSharedEventTypesTest {
 
@@ -26,9 +26,11 @@ public class SsfSharedEventTypesTest {
     @RegisterExtension
     static final QuarkusUnitTest TEST = Transmitters.test()
             .overrideConfigKey("quarkus.openid-ssf.transmitter.jdbc.enabled", "false")
-            .overrideConfigKey("quarkus.openid-ssf.event-families.shared", NAMESPACE)
-            .overrideConfigKey("quarkus.openid-ssf.event-aliases.SharedLogin", NAMESPACE + "login")
-            .overrideConfigKey("quarkus.openid-ssf.transmitter.events-supported", "CaepSessionRevoked,SharedLogin");
+            .overrideConfigKey("quarkus.openid-ssf.event-families.shared.namespace", NAMESPACE)
+            .overrideConfigKey("quarkus.openid-ssf.event-families.shared.event-types", "login,logout")
+            .overrideConfigKey("quarkus.openid-ssf.event-aliases.SharedPing", NAMESPACE + "ping")
+            // an event type by its alias, and all the family names by the name of the family
+            .overrideConfigKey("quarkus.openid-ssf.transmitter.events-supported", "CaepSessionRevoked,shared");
 
     @Inject
     SsfTransmitter transmitter;
@@ -36,8 +38,10 @@ public class SsfSharedEventTypesTest {
     @Test
     @DisplayName("An alias and a family of quarkus.openid-ssf.* are known to the transmitter")
     void aliasOfTheApplication() {
-        assertTrue(transmitter.getSettings().eventsSupported().contains(NAMESPACE + "login"),
+        assertTrue(transmitter.getSettings().eventsSupported()
+                .containsAll(java.util.List.of(NAMESPACE + "login", NAMESPACE + "logout")),
                 transmitter.getSettings().eventsSupported().toString());
+        assertEquals(NAMESPACE + "ping", SsfEventTypes.resolve("SharedPing"));
         assertEquals(SsfEventFamily.named("shared"), SsfEventFamily.of(SsfEventTypes.resolve("SharedLogin")));
     }
 }

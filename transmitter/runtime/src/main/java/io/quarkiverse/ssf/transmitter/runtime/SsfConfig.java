@@ -1,6 +1,8 @@
 package io.quarkiverse.ssf.transmitter.runtime;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.easyssf.core.SsfSettings;
 import org.easyssf.core.SsfSettingsException;
@@ -10,6 +12,7 @@ import io.quarkus.runtime.annotations.ConfigPhase;
 import io.quarkus.runtime.annotations.ConfigRoot;
 import io.quarkus.runtime.configuration.ConfigurationException;
 import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithParentName;
 
 /**
  * What an application settles once at {@code quarkus.openid-ssf.*} for its receiver and
@@ -23,23 +26,24 @@ public interface SsfConfig {
 
     /**
      * Families of event types of the application, or of a profile that is still a draft,
-     * by the name they are referred to with: what the URIs of their event types start
-     * with, ending in {@code /} or {@code :}.
+     * by the name they are referred to with. A family is given by its namespace alone, or
+     * by {@code namespace} and {@code event-types}:
      *
      * <pre>
      *   quarkus.openid-ssf.event-families.acme=https://events.acme.example/
-     *   quarkus.openid-ssf.event-families.wise=https://schemas.openid.net/secevent/wise/event-type/
+     *   quarkus.openid-ssf.event-families.wise.namespace=https://schemas.openid.net/secevent/wise/event-type/
+     *   quarkus.openid-ssf.event-families.wise.event-types=workload-disabled,credential-issued
      * </pre>
      *
      * <p>
      * A family that is named here can be named where {@code caep}, {@code risc},
-     * {@code scim} and {@code ssf} can, in
-     * {@code quarkus.openid-ssf.receiver.set-validation.event-max-age} for instance. The
-     * name or the namespace of another family, or a name that is an alias of an event
-     * type, fails the start.
+     * {@code scim} and {@code ssf} can: for the age of its SETs
+     * ({@code quarkus.openid-ssf.receiver.set-validation.event-max-age}), and for all its
+     * event types where event types are listed. The name or the namespace of another
+     * family, or a name that is an alias of an event type, fails the start.
      */
     @ConfigDocMapKey("family")
-    Map<String, String> eventFamilies();
+    Map<String, EventFamily> eventFamilies();
 
     /**
      * Aliases for event type URIs, usable wherever an event type is named, by the
@@ -58,6 +62,32 @@ public interface SsfConfig {
     @ConfigDocMapKey("alias")
     Map<String, String> eventAliases();
 
+    /** A family of event types: its namespace alone as the value of the family, or these two. */
+    interface EventFamily {
+
+        /**
+         * What the URIs of the event types of the family start with, ending in {@code /}
+         * or {@code :}, as the value of the family itself.
+         */
+        @WithParentName
+        Optional<String> value();
+
+        /**
+         * What the URIs of the event types of the family start with, ending in {@code /}
+         * or {@code :}.
+         */
+        Optional<String> namespace();
+
+        /**
+         * The event types of the family, each by what follows the namespace in its URI,
+         * {@code workload-disabled} for instance. Each gets an alias, the name of the
+         * family and its own in Pascal case ({@code WiseWorkloadDisabled}), and all of
+         * them are named together by the name of the family where event types are
+         * listed.
+         */
+        Optional<List<String>> eventTypes();
+    }
+
     /**
      * Registers the families and the aliases with easyssf, which has to happen before
      * anything resolves an event type or reads a property that names a family. What is
@@ -68,7 +98,17 @@ public interface SsfConfig {
      */
     default void apply() {
         try {
-            SsfSettings.builder().eventFamilies(eventFamilies()).eventAliases(eventAliases()).build().apply();
+            SsfSettings.Builder settings = SsfSettings.builder().eventAliases(eventAliases());
+            eventFamilies().forEach((name, family) -> {
+                if (family.value().isPresent() == family.namespace().isPresent()) {
+                    throw new ConfigurationException("quarkus.openid-ssf.event-families." + name + ": a family is "
+                            + "given by its namespace, either as its value or as quarkus.openid-ssf.event-families."
+                            + name + ".namespace");
+                }
+                settings.eventFamily(name, family.value().or(family::namespace).orElseThrow(),
+                        family.eventTypes().orElse(List.of()));
+            });
+            settings.build().apply();
         } catch (SsfSettingsException e) {
             String property = switch (e.setting()) {
                 case EVENT_FAMILY -> "quarkus.openid-ssf.event-families.";
