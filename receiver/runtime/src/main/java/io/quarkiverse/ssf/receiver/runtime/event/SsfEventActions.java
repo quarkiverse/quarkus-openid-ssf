@@ -40,7 +40,6 @@ public final class SsfEventActions {
      * @throws ConfigurationException if a key is no event type or a value no action
      */
     public static SsfEventActionHandler handler(SsfReceiverConfig config, List<SsfEventAction> actions) {
-        SsfEventAliases.register(config);
         Map<String, SsfEventAction> byName = new LinkedHashMap<>();
         actions.forEach(action -> byName.putIfAbsent(action.name(), action));
         byName.putIfAbsent(SsfLoggingEventAction.NAME, new SsfLoggingEventAction());
@@ -71,7 +70,7 @@ public final class SsfEventActions {
             return SsfEventActionHandler.resolveActionNames(eventActions);
         } catch (SsfEventActionHandler.UnknownEventTypeException e) {
             throw new ConfigurationException(PREFIX + quoted(e.eventType()) + ": " + e.getMessage()
-                    + ". An alias of the application is declared with quarkus.openid-ssf.receiver.event-aliases", e);
+                    + ". An alias of the application is declared with quarkus.openid-ssf.event-aliases", e);
         }
     }
 

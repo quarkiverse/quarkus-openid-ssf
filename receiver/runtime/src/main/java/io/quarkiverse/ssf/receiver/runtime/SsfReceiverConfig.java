@@ -29,8 +29,8 @@ import io.smallrye.config.WithUnnamedKey;
  * {@code quarkus.openid-ssf.receiver.*} configure the {@code default} transmitter;
  * {@code quarkus.openid-ssf.receiver.<name>.*} configures a further, named transmitter,
  * each complete on its own. Everything else is shared by all transmitters: the push
- * endpoint, the HTTP client, de-duplication, the database stores and the event type
- * aliases.
+ * endpoint, the HTTP client, de-duplication, and the database stores. The event
+ * types of the application are in {@link SsfConfig}.
  */
 @ConfigRoot(phase = ConfigPhase.RUN_TIME)
 @ConfigMapping(prefix = "quarkus.openid-ssf.receiver")
@@ -60,20 +60,13 @@ public interface SsfReceiverConfig {
     Map<String, SsfTransmitterConfig> transmitters();
 
     /**
-     * Aliases for event type URIs, usable wherever an event type is named: in
-     * {@code events-requested}, in handlers ({@code eventContext.hasEvent("AcmeLogin")})
-     * and as the {@code event} tag of the metrics. Keyed by alias, valued by URI:
+     * Aliases for event type URIs, as {@code quarkus.openid-ssf.event-aliases}, which is
+     * for the receiver and the transmitter of an application alike and takes the place of
+     * this property.
      *
-     * <pre>
-     *   quarkus.openid-ssf.receiver.event-aliases.AcmeLogin=https://events.acme.example/login
-     * </pre>
-     *
-     * <p>
-     * They add to the built-in aliases of the SSF, CAEP, RISC and SCIM event types
-     * (for example {@code CaepSessionRevoked}, {@code RiscAccountDisabled},
-     * {@code ScimProvCreateFull}) and cannot redefine one; a conflicting alias fails
-     * the start.
+     * @deprecated since 0.10.0, use {@code quarkus.openid-ssf.event-aliases}
      */
+    @Deprecated(since = "0.10.0", forRemoval = true)
     @ConfigDocMapKey("alias")
     Map<String, String> eventAliases();
 

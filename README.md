@@ -485,7 +485,7 @@ Vendor specific event types get their aliases from configuration; an alias canno
 redefine a built-in one, a conflict fails the start:
 
 ```properties
-quarkus.openid-ssf.receiver.event-aliases.VendorWidgetReplaced=https://schemas.example.org/vendor/event-type/widget-replaced
+quarkus.openid-ssf.event-aliases.VendorWidgetReplaced=https://schemas.example.org/vendor/event-type/widget-replaced
 ```
 
 `SsfEventTypes.resolve(aliasOrUri)` and `SsfEventTypes.aliasOf(uri)` do the

@@ -34,6 +34,9 @@ public class SsfReceiverLifecycle {
     SsfReceiverConfig config;
 
     @Inject
+    SsfConfig sharedConfig;
+
+    @Inject
     Instance<SsfTransmitters> transmitters;
 
     @Inject
@@ -41,12 +44,22 @@ public class SsfReceiverLifecycle {
 
     private volatile SsfTransmitters started;
 
+    @SuppressWarnings("removal")
+    private void warnOfDeprecatedAliases() {
+        if (!config.eventAliases().isEmpty()) {
+            LOG.warnf("quarkus.openid-ssf.receiver.event-aliases is deprecated: declare %s at "
+                    + "quarkus.openid-ssf.event-aliases, where they are for the receiver and the transmitter alike",
+                    config.eventAliases().keySet());
+        }
+    }
+
     void onStart(@Observes @Priority(200) StartupEvent event) {
         if (!config.enabled()) {
             LOG.info("quarkus.openid-ssf.receiver.enabled=false: the SSF receiver is disabled, no automatic activity will run");
             return;
         }
-        SsfEventAliases.register(config);
+        SsfEventAliases.register(sharedConfig, config);
+        warnOfDeprecatedAliases();
         SsfTransmitters all = transmitters.get();
         all.start();
         started = all;

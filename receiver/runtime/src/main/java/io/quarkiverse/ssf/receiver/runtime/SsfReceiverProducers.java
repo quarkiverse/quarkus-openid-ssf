@@ -76,9 +76,12 @@ public class SsfReceiverProducers {
     @Inject
     SsfReceiverConfig config;
 
+    @Inject
+    SsfConfig sharedConfig;
+
     @PostConstruct
     void registerEventAliases() {
-        SsfEventAliases.register(config);
+        SsfEventAliases.register(sharedConfig, config);
     }
 
     @Produces

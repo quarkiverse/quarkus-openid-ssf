@@ -330,8 +330,9 @@ public interface SsfTransmitterConfig {
         /**
          * How long ago a SET with an event of a type or a family may have been issued, in
          * place of {@code max-age}: by the alias or URI of an event type, by {@code caep},
-         * {@code risc}, {@code scim}, {@code wise} or {@code ssf} for all event types of
-         * that family, or by what the URIs of the event types of an application start
+         * {@code risc}, {@code scim}, {@code ssf} or a name of
+         * {@code quarkus.openid-ssf.event-families} for all event types of that
+         * family, or by what the URIs of the event types of an application start
          * with, ending in {@code /} or {@code :}. A URI as key is quoted:
          * {@code event-max-age."https://events.example.com/"=5m}.
          */

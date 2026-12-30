@@ -7,6 +7,65 @@ h|[.header-title]##Configuration property##
 h|Type
 h|Default
 
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family[`quarkus.openid-ssf.event-families."family"`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.event-families."family"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Families of event types of the application, or of a profile that is still a draft, by the name they are referred to with: what the URIs of their event types start with, ending in `/` or `:`.
+
+```
+quarkus.openid-ssf.event-families.acme=https://events.acme.example/
+  quarkus.openid-ssf.event-families.wise=https://schemas.openid.net/secevent/wise/event-type/
+```
+
+
+
+A family that is named here can be named where `caep`, `risc`, `scim` and `ssf` can, in `quarkus.openid-ssf.receiver.set-validation.event-max-age` for instance. The name or the namespace of another family, or a name that is an alias of an event type, fails the start.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-aliases-alias]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-aliases-alias[`quarkus.openid-ssf.event-aliases."alias"`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.event-aliases."alias"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Aliases for event type URIs, usable wherever an event type is named, by the receiver and by the transmitter:
+
+```
+quarkus.openid-ssf.event-aliases.AcmeLogin=https://events.acme.example/login
+```
+
+
+
+They add to the built-in aliases of the SSF, CAEP, RISC and SCIM event types (for example `CaepSessionRevoked`, `RiscAccountDisabled`, `ScimProvCreateFull`) and cannot redefine one; a conflicting alias fails the start.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_EVENT_ALIASES__ALIAS_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_EVENT_ALIASES__ALIAS_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-enabled]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-enabled[`quarkus.openid-ssf.receiver.enabled`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.receiver.enabled+++[]
@@ -27,6 +86,415 @@ endif::add-copy-button-to-env-var[]
 --
 |boolean
 |`+++true+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-event-actions-event-type]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-event-actions-event-type[`quarkus.openid-ssf.receiver.event-actions."event-type"`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.event-actions."event-type"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+What an event does, by event type: the alias or the URI of an event type as key, the name of an action as value.
+
+```
+quarkus.openid-ssf.receiver.event-actions.CaepSessionRevoked=revoke-tokens
+  quarkus.openid-ssf.receiver.event-actions.CaepCredentialChange=log
+  quarkus.openid-ssf.receiver.event-actions."https://events.acme.example/login"=ignore
+```
+
+
+
+`log` logs the event and its subject and does nothing else, to see what a transmitter sends before acting on it. `ignore` does nothing, which takes an entry of another configuration source away. Any other name is that of an `SsfEventAction` bean of the application; a name no bean has fails the start. A bean named `log` takes the place of the built-in action. The `SsfEventHandler` beans of the application see every event as before, whatever its type is mapped to here, and run first.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_EVENT_ACTIONS__EVENT_TYPE_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_EVENT_ACTIONS__EVENT_TYPE_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-understood-subject-members]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-understood-subject-members[`quarkus.openid-ssf.receiver.understood-subject-members`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.understood-subject-members+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The members of a complex subject the application interprets. A transmitter can declare members critical (`critical_subject_members` in its metadata); a SET whose subject has such a member that is not listed here is rejected as `invalid_request`, as the SSF specification requires critical members to be interpreted by the receiver. Defaults to the members `SsfSubject` gives access to.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_UNDERSTOOD_SUBJECT_MEMBERS+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_UNDERSTOOD_SUBJECT_MEMBERS+++`
+endif::add-copy-button-to-env-var[]
+--
+|list of string
+|`+++user+++`, `+++session+++`, `+++device+++`, `+++application+++`, `+++tenant+++`, `+++org_unit+++`, `+++group+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoint-path]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoint-path[`quarkus.openid-ssf.receiver.push.endpoint-path`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.push.endpoint-path+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Path of the push endpoint, relative to `quarkus.http.root-path`. The transmitters with `delivery-method=PUSH` post their SETs there; which transmitter sent a SET is told by its issuer.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINT_PATH+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINT_PATH+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++/ssf/push+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoints]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoints[`quarkus.openid-ssf.receiver.push.endpoints`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.push.endpoints+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Which push endpoints to expose: `shared`, one for all transmitters at the endpoint path, which the issuer of a SET tells apart; `per-transmitter`, one for each transmitter that delivers by PUSH at the endpoint path followed by its name (`/ssf/push/default`, `/ssf/push/<name>`), that only accepts the SETs of that transmitter and checks its `push.expected-auth-header` before the body is read; or `both`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINTS+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINTS+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`shared`, `per-transmitter`, `both`
+|`+++shared+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-connect-timeout]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-connect-timeout[`quarkus.openid-ssf.receiver.http.connect-timeout`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.http.connect-timeout+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Connect timeout for calls to the transmitters.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_CONNECT_TIMEOUT+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_CONNECT_TIMEOUT+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|`+++5S+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-read-timeout]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-read-timeout[`quarkus.openid-ssf.receiver.http.read-timeout`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.http.read-timeout+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Read timeout for calls to the transmitters: how long to wait for the response to a metadata, JWK Set, stream management, token or poll request.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_READ_TIMEOUT+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_READ_TIMEOUT+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|`+++5S+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-user-agent]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-user-agent[`quarkus.openid-ssf.receiver.http.user-agent`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.http.user-agent+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+`User-Agent` header for calls to the transmitters. The default of the JDK HTTP client (`Java-http-client/<version>`) is sent when not set.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_USER_AGENT+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_USER_AGENT+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-max-response-size]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-max-response-size[`quarkus.openid-ssf.receiver.http.max-response-size`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.http.max-response-size+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The largest response body accepted from a transmitter (metadata, JWK Set, stream configuration, poll response); a larger response fails the call as if the transmitter were unavailable instead of being buffered.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_MAX_RESPONSE_SIZE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_MAX_RESPONSE_SIZE+++`
+endif::add-copy-button-to-env-var[]
+--
+|MemorySize link:#memory-size-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the MemorySize format]]
+|`+++4M+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-tls-configuration-name]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-tls-configuration-name[`quarkus.openid-ssf.receiver.http.tls-configuration-name`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.http.tls-configuration-name+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Name of the TLS configuration (`quarkus.tls.<name>.++*++`) for calls to the transmitters and to the token endpoint: its trust store and, for mutual TLS (RFC 8705, `oauth2.client-auth-method=tls-client-auth` and certificate-bound access tokens), its key store with the client certificate of this receiver. The defaults of the JDK are used when not set.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_TLS_CONFIGURATION_NAME+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_TLS_CONFIGURATION_NAME+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-enabled]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-enabled[`quarkus.openid-ssf.receiver.dedup.enabled`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether SETs that were already processed are skipped. A SET that was processed before is acknowledged (`202` on PUSH, acknowledged on POLL) without invoking the handlers again. Set to `false` when the handlers are idempotent anyway.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-capacity]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-capacity[`quarkus.openid-ssf.receiver.dedup.capacity`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.capacity+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Number of SET identifiers the in-memory store remembers. Overflow evicts the oldest. Ignored by a JDBC store or a custom `SsfJtiDedupStore` bean.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_CAPACITY+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_CAPACITY+++`
+endif::add-copy-button-to-env-var[]
+--
+|int
+|`+++10000+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-retention]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-retention[`quarkus.openid-ssf.receiver.dedup.retention`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.retention+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How long the JDBC store remembers a processed SET. Has to cover the time the transmitter keeps trying to deliver a SET.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_RETENTION+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_RETENTION+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|`+++7D+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-lease]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-lease[`quarkus.openid-ssf.receiver.dedup.lease`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.lease+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How long a SET counts as being handled by the instance that claimed it without renewing the claim, which it does every third of this time while its handlers run. A SET is claimed in the store before the handlers run and marked processed afterwards; another instance that receives the same SET meanwhile neither handles nor acknowledges it, the transmitter delivers it again. A claim that was not renewed for the lease counts as abandoned by an instance that crashed, and the SET is handled again.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_LEASE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_LEASE+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|`+++60S+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-enabled]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-enabled[`quarkus.openid-ssf.receiver.jdbc.enabled`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether the state of the receiver is kept in the default datasource of the application, if it has one (`quarkus-agroal`), so that all instances of the application share it and it survives a restart: the processed SETs (`<prefix>PROCESSED_SET`) and, with POLL delivery, the acknowledgements a poller owes its transmitter (`<prefix>POLL_ACK`). Otherwise both are kept in memory.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-initialize-schema]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-initialize-schema[`quarkus.openid-ssf.receiver.jdbc.initialize-schema`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.initialize-schema+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether the tables are created at startup if they do not exist, and columns a release added are added to an existing table. With `false` the tables have to be created with the statements in `classpath:org/easyssf/receiver/jdbc/schema.sql` (a fresh installation) or the versioned scripts in `classpath:org/easyssf/receiver/jdbc/migration/` (Flyway naming, plain SQL), for example by a schema migration, and the start fails naming the statements to run if a table or a column is missing.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_INITIALIZE_SCHEMA+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_INITIALIZE_SCHEMA+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-table-prefix]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-table-prefix[`quarkus.openid-ssf.receiver.jdbc.table-prefix`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.table-prefix+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Prefix of the names of the tables.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_TABLE_PREFIX+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_TABLE_PREFIX+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++EASYSSF_+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-cleanup-interval]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-cleanup-interval[`quarkus.openid-ssf.receiver.jdbc.cleanup-interval`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.cleanup-interval+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How often expired rows (processed SETs past `dedup.retention`, acknowledgements past `jdbc.ack-retention`) are purged. The stores also purge when they are written to; `0` turns the periodic cleanup off.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_CLEANUP_INTERVAL+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_CLEANUP_INTERVAL+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|`+++15M+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-retention]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-retention[`quarkus.openid-ssf.receiver.jdbc.ack-retention`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.ack-retention+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How long an acknowledgement or error report the transmitter never accepted is kept in the `<prefix>POLL_ACK` table.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_RETENTION+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_RETENTION+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
+|`+++7D+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-delete-batch-size]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-delete-batch-size[`quarkus.openid-ssf.receiver.jdbc.ack-delete-batch-size`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.ack-delete-batch-size+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How many acknowledgements one `DELETE` statement removes from the `<prefix>POLL_ACK` table (`JTI IN (...)`). Databases limit the number of parameters of a statement (SQL Server to 2100, Oracle to 1000 list members); a smaller batch means more statements per poll.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_DELETE_BATCH_SIZE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_DELETE_BATCH_SIZE+++`
+endif::add-copy-button-to-env-var[]
+--
+|int
+|`+++100+++`
 
 h|[[quarkus-openid-ssf-receiver_section_quarkus-openid-ssf-receiver]] [.section-name.section-level0]##link:#quarkus-openid-ssf-receiver_section_quarkus-openid-ssf-receiver[The transmitters this receiver gets events from]##
 h|Type
@@ -853,7 +1321,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-How long ago a SET with an event of a type or a family may have been issued, in place of `max-age`: by the alias or URI of an event type, by `caep`, `risc`, `scim`, `wise` or `ssf` for all event types of that family, or by what the URIs of the event types of an application start with, ending in `/` or `:`. A URI as key is quoted: `event-max-age."https://events.example.com/"=5m`.
+How long ago a SET with an event of a type or a family may have been issued, in place of `max-age`: by the alias or URI of an event type, by `caep`, `risc`, `scim`, `ssf` or a name of `quarkus.openid-ssf.event-families` for all event types of that family, or by what the URIs of the event types of an application start with, ending in `/` or `:`. A URI as key is quoted: `event-max-age."https://events.example.com/"=5m`.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1282,444 +1750,6 @@ endif::add-copy-button-to-env-var[]
 |link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
 |`+++2S+++`
 
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-event-aliases-alias]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-event-aliases-alias[`quarkus.openid-ssf.receiver.event-aliases."alias"`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.event-aliases."alias"+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Aliases for event type URIs, usable wherever an event type is named: in `events-requested`, in handlers (`eventContext.hasEvent("AcmeLogin")`) and as the `event` tag of the metrics. Keyed by alias, valued by URI:
-
-```
-quarkus.openid-ssf.receiver.event-aliases.AcmeLogin=https://events.acme.example/login
-```
-
-
-
-They add to the built-in aliases of the SSF, CAEP, RISC and SCIM event types (for example `CaepSessionRevoked`, `RiscAccountDisabled`, `ScimProvCreateFull`) and cannot redefine one; a conflicting alias fails the start.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_EVENT_ALIASES__ALIAS_+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_EVENT_ALIASES__ALIAS_+++`
-endif::add-copy-button-to-env-var[]
---
-|Map<String,String>
-|
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-event-actions-event-type]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-event-actions-event-type[`quarkus.openid-ssf.receiver.event-actions."event-type"`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.event-actions."event-type"+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-What an event does, by event type: the alias or the URI of an event type as key, the name of an action as value.
-
-```
-quarkus.openid-ssf.receiver.event-actions.CaepSessionRevoked=revoke-tokens
-  quarkus.openid-ssf.receiver.event-actions.CaepCredentialChange=log
-  quarkus.openid-ssf.receiver.event-actions."https://events.acme.example/login"=ignore
-```
-
-
-
-`log` logs the event and its subject and does nothing else, to see what a transmitter sends before acting on it. `ignore` does nothing, which takes an entry of another configuration source away. Any other name is that of an `SsfEventAction` bean of the application; a name no bean has fails the start. A bean named `log` takes the place of the built-in action. The `SsfEventHandler` beans of the application see every event as before, whatever its type is mapped to here, and run first.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_EVENT_ACTIONS__EVENT_TYPE_+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_EVENT_ACTIONS__EVENT_TYPE_+++`
-endif::add-copy-button-to-env-var[]
---
-|Map<String,String>
-|
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-understood-subject-members]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-understood-subject-members[`quarkus.openid-ssf.receiver.understood-subject-members`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.understood-subject-members+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-The members of a complex subject the application interprets. A transmitter can declare members critical (`critical_subject_members` in its metadata); a SET whose subject has such a member that is not listed here is rejected as `invalid_request`, as the SSF specification requires critical members to be interpreted by the receiver. Defaults to the members `SsfSubject` gives access to.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_UNDERSTOOD_SUBJECT_MEMBERS+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_UNDERSTOOD_SUBJECT_MEMBERS+++`
-endif::add-copy-button-to-env-var[]
---
-|list of string
-|`+++user+++`, `+++session+++`, `+++device+++`, `+++application+++`, `+++tenant+++`, `+++org_unit+++`, `+++group+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoint-path]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoint-path[`quarkus.openid-ssf.receiver.push.endpoint-path`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.push.endpoint-path+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Path of the push endpoint, relative to `quarkus.http.root-path`. The transmitters with `delivery-method=PUSH` post their SETs there; which transmitter sent a SET is told by its issuer.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINT_PATH+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINT_PATH+++`
-endif::add-copy-button-to-env-var[]
---
-|string
-|`+++/ssf/push+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoints]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-push-endpoints[`quarkus.openid-ssf.receiver.push.endpoints`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.push.endpoints+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Which push endpoints to expose: `shared`, one for all transmitters at the endpoint path, which the issuer of a SET tells apart; `per-transmitter`, one for each transmitter that delivers by PUSH at the endpoint path followed by its name (`/ssf/push/default`, `/ssf/push/<name>`), that only accepts the SETs of that transmitter and checks its `push.expected-auth-header` before the body is read; or `both`.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINTS+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_PUSH_ENDPOINTS+++`
-endif::add-copy-button-to-env-var[]
---
-a|`shared`, `per-transmitter`, `both`
-|`+++shared+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-connect-timeout]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-connect-timeout[`quarkus.openid-ssf.receiver.http.connect-timeout`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.http.connect-timeout+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Connect timeout for calls to the transmitters.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_CONNECT_TIMEOUT+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_CONNECT_TIMEOUT+++`
-endif::add-copy-button-to-env-var[]
---
-|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
-|`+++5S+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-read-timeout]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-read-timeout[`quarkus.openid-ssf.receiver.http.read-timeout`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.http.read-timeout+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Read timeout for calls to the transmitters: how long to wait for the response to a metadata, JWK Set, stream management, token or poll request.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_READ_TIMEOUT+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_READ_TIMEOUT+++`
-endif::add-copy-button-to-env-var[]
---
-|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
-|`+++5S+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-user-agent]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-user-agent[`quarkus.openid-ssf.receiver.http.user-agent`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.http.user-agent+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-`User-Agent` header for calls to the transmitters. The default of the JDK HTTP client (`Java-http-client/<version>`) is sent when not set.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_USER_AGENT+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_USER_AGENT+++`
-endif::add-copy-button-to-env-var[]
---
-|string
-|
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-max-response-size]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-max-response-size[`quarkus.openid-ssf.receiver.http.max-response-size`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.http.max-response-size+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-The largest response body accepted from a transmitter (metadata, JWK Set, stream configuration, poll response); a larger response fails the call as if the transmitter were unavailable instead of being buffered.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_MAX_RESPONSE_SIZE+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_MAX_RESPONSE_SIZE+++`
-endif::add-copy-button-to-env-var[]
---
-|MemorySize link:#memory-size-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the MemorySize format]]
-|`+++4M+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-tls-configuration-name]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-http-tls-configuration-name[`quarkus.openid-ssf.receiver.http.tls-configuration-name`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.http.tls-configuration-name+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Name of the TLS configuration (`quarkus.tls.<name>.++*++`) for calls to the transmitters and to the token endpoint: its trust store and, for mutual TLS (RFC 8705, `oauth2.client-auth-method=tls-client-auth` and certificate-bound access tokens), its key store with the client certificate of this receiver. The defaults of the JDK are used when not set.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_TLS_CONFIGURATION_NAME+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_HTTP_TLS_CONFIGURATION_NAME+++`
-endif::add-copy-button-to-env-var[]
---
-|string
-|
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-enabled]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-enabled[`quarkus.openid-ssf.receiver.dedup.enabled`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.enabled+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Whether SETs that were already processed are skipped. A SET that was processed before is acknowledged (`202` on PUSH, acknowledged on POLL) without invoking the handlers again. Set to `false` when the handlers are idempotent anyway.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_ENABLED+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_ENABLED+++`
-endif::add-copy-button-to-env-var[]
---
-|boolean
-|`+++true+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-capacity]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-capacity[`quarkus.openid-ssf.receiver.dedup.capacity`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.capacity+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Number of SET identifiers the in-memory store remembers. Overflow evicts the oldest. Ignored by a JDBC store or a custom `SsfJtiDedupStore` bean.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_CAPACITY+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_CAPACITY+++`
-endif::add-copy-button-to-env-var[]
---
-|int
-|`+++10000+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-retention]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-retention[`quarkus.openid-ssf.receiver.dedup.retention`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.retention+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-How long the JDBC store remembers a processed SET. Has to cover the time the transmitter keeps trying to deliver a SET.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_RETENTION+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_RETENTION+++`
-endif::add-copy-button-to-env-var[]
---
-|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
-|`+++7D+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-lease]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-dedup-lease[`quarkus.openid-ssf.receiver.dedup.lease`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.dedup.lease+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-How long a SET counts as being handled by the instance that claimed it without renewing the claim, which it does every third of this time while its handlers run. A SET is claimed in the store before the handlers run and marked processed afterwards; another instance that receives the same SET meanwhile neither handles nor acknowledges it, the transmitter delivers it again. A claim that was not renewed for the lease counts as abandoned by an instance that crashed, and the SET is handled again.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_LEASE+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_DEDUP_LEASE+++`
-endif::add-copy-button-to-env-var[]
---
-|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
-|`+++60S+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-enabled]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-enabled[`quarkus.openid-ssf.receiver.jdbc.enabled`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.enabled+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Whether the state of the receiver is kept in the default datasource of the application, if it has one (`quarkus-agroal`), so that all instances of the application share it and it survives a restart: the processed SETs (`<prefix>PROCESSED_SET`) and, with POLL delivery, the acknowledgements a poller owes its transmitter (`<prefix>POLL_ACK`). Otherwise both are kept in memory.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ENABLED+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ENABLED+++`
-endif::add-copy-button-to-env-var[]
---
-|boolean
-|`+++true+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-initialize-schema]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-initialize-schema[`quarkus.openid-ssf.receiver.jdbc.initialize-schema`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.initialize-schema+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Whether the tables are created at startup if they do not exist, and columns a release added are added to an existing table. With `false` the tables have to be created with the statements in `classpath:org/easyssf/receiver/jdbc/schema.sql` (a fresh installation) or the versioned scripts in `classpath:org/easyssf/receiver/jdbc/migration/` (Flyway naming, plain SQL), for example by a schema migration, and the start fails naming the statements to run if a table or a column is missing.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_INITIALIZE_SCHEMA+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_INITIALIZE_SCHEMA+++`
-endif::add-copy-button-to-env-var[]
---
-|boolean
-|`+++true+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-table-prefix]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-table-prefix[`quarkus.openid-ssf.receiver.jdbc.table-prefix`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.table-prefix+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Prefix of the names of the tables.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_TABLE_PREFIX+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_TABLE_PREFIX+++`
-endif::add-copy-button-to-env-var[]
---
-|string
-|`+++EASYSSF_+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-cleanup-interval]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-cleanup-interval[`quarkus.openid-ssf.receiver.jdbc.cleanup-interval`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.cleanup-interval+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-How often expired rows (processed SETs past `dedup.retention`, acknowledgements past `jdbc.ack-retention`) are purged. The stores also purge when they are written to; `0` turns the periodic cleanup off.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_CLEANUP_INTERVAL+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_CLEANUP_INTERVAL+++`
-endif::add-copy-button-to-env-var[]
---
-|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
-|`+++15M+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-retention]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-retention[`quarkus.openid-ssf.receiver.jdbc.ack-retention`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.ack-retention+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-How long an acknowledgement or error report the transmitter never accepted is kept in the `<prefix>POLL_ACK` table.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_RETENTION+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_RETENTION+++`
-endif::add-copy-button-to-env-var[]
---
-|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-openid-ssf-receiver_quarkus-openid-ssf[icon:question-circle[title=More information about the Duration format]]
-|`+++7D+++`
-
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-delete-batch-size]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-ack-delete-batch-size[`quarkus.openid-ssf.receiver.jdbc.ack-delete-batch-size`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.ack-delete-batch-size+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-How many acknowledgements one `DELETE` statement removes from the `<prefix>POLL_ACK` table (`JTI IN (...)`). Databases limit the number of parameters of a statement (SQL Server to 2100, Oracle to 1000 list members); a smaller batch means more statements per poll.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_DELETE_BATCH_SIZE+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_ACK_DELETE_BATCH_SIZE+++`
-endif::add-copy-button-to-env-var[]
---
-|int
-|`+++100+++`
 
 |===
 
