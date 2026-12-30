@@ -13,7 +13,7 @@
 
     <properties>
         <ssf.test.groups />
-        <ssf.test.excluded-groups>databases</ssf.test.excluded-groups>
+        <ssf.test.excluded-groups>databases,keycloak</ssf.test.excluded-groups>
     </properties>
 
     <dependencies>
@@ -82,7 +82,7 @@
 
     <build>
         <plugins>
-            <!-- the tests on other databases than H2 need Docker: with -Pdatabases only -->
+            <!-- the tests on other databases than H2 and with Keycloak need Docker: with -Pdatabases or -Pkeycloak only -->
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
@@ -105,6 +105,17 @@
         </plugins>
     </build>
     <profiles>
+        <!--
+            Runs the tests with the tag "keycloak", and only those: receivers that are clients of a
+            Keycloak the Dev Services of quarkus-oidc start. Needs Docker.
+        -->
+        <profile>
+            <id>keycloak</id>
+            <properties>
+                <ssf.test.groups>keycloak</ssf.test.groups>
+                <ssf.test.excluded-groups />
+            </properties>
+        </profile>
         <!--
             Runs the tests with the tag "databases", and only those: the JDBC stores on PostgreSQL,
             Oracle and SQL Server, in containers of the Dev Services. Needs Docker, and a clean build:
