@@ -25,5 +25,6 @@
         <module>examples/example-transmitter</module>
         <module>examples/example-multi-tenant-transmitter</module>
         <module>examples/example-relay</module>
+        <module>conformance</module>
     </modules>
 </project>

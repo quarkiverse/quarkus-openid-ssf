@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.quarkiverse.openid-ssf</groupId>
+        <artifactId>quarkus-openid-ssf-transmitter-parent</artifactId>
+        <version>999-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>quarkus-openid-ssf-transmitter-conformance</artifactId>
+    <packaging>jar</packaging>
+    <name>Quarkus OpenID SSF - Transmitter - Conformance</name>
+    <description>Transmitter under test for the OpenID Foundation conformance suite's SSF transmitter tests</description>
+
+    <properties>
+        <!-- the tests against the OpenID conformance suite need Docker, see README.md -->
+        <conformance.groups />
+        <conformance.excludedGroups>conformance</conformance.excludedGroups>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>quarkus-openid-ssf-transmitter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- the suite, the transmitter plans, and the test every module of a plan is one case of -->
+        <dependency>
+            <groupId>org.easyssf</groupId>
+            <artifactId>easyssf-test-conformance-transmitter</artifactId>
+            <version>${easyssf.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.quarkus</groupId>
+                <artifactId>quarkus-maven-plugin</artifactId>
+                <extensions>true</extensions>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build</goal>
+                            <goal>generate-code</goal>
+                            <goal>generate-code-tests</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <groups>${conformance.groups}</groups>
+                    <excludedGroups>${conformance.excludedGroups}</excludedGroups>
+                    <!-- the suite runs one module at a time, and a plan takes a while -->
+                    <forkedProcessTimeoutInSeconds>5400</forkedProcessTimeoutInSeconds>
+                    <systemPropertyVariables>
+                        <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+                        <maven.home>${maven.home}</maven.home>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <!-- runs only the tests against the OpenID conformance suite: mvn -Ptransmitter,conformance test -->
+            <id>conformance</id>
+            <properties>
+                <conformance.groups>conformance</conformance.groups>
+                <conformance.excludedGroups />
+            </properties>
+        </profile>
+    </profiles>
+</project>
