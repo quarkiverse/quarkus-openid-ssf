@@ -53,10 +53,16 @@ import io.vertx.ext.web.RoutingContext;
 public class SsfTransmitterRoute {
 
     /**
-     * Between CORS (300) and authentication (200) of
-     * {@code io.quarkus.vertx.http.deployment.FilterBuildItem}; the higher runs first.
+     * Ahead of CORS (300) and authentication (200) of
+     * {@code io.quarkus.vertx.http.runtime.security.SecurityHandlerPriorities}; the higher
+     * runs first. Ahead of CORS, as the CORS filter of the application
+     * ({@code quarkus.http.cors}) is for the paths of the application: it would let a page
+     * of an origin the application permits ask the endpoints that need a token, and
+     * refuse the metadata to every other origin, which may be read from any. What a page
+     * of another origin may ask of a transmitter is said by its endpoints. A request that
+     * is none for a transmitter goes on to the CORS filter as before.
      */
-    static final int PRIORITY = 250;
+    static final int PRIORITY = 350;
 
     private static final Logger LOG = Logger.getLogger(SsfTransmitterRoute.class);
 

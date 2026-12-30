@@ -356,20 +356,21 @@ public class SsfTransmitterProducers {
         // SsfTransmitters is typed as itself only, so a resolver bean is one of the application
         SsfTransmitterEndpoints endpoints = new SsfTransmitterEndpoints(
                 resolver.isResolvable() ? resolver.get() : transmitters, authenticator);
-        limit(endpoints, config);
+        applyDefaults(endpoints, config);
         return endpoints;
     }
 
     /**
-     * Sets {@code endpoints.max-request-size}, also on the endpoints an application
-     * declares itself, unless it gave them a limit of their own.
+     * Sets {@code endpoints.max-request-size} and {@code endpoints.cors.enabled}, also on
+     * the endpoints an application declares itself, unless it said these itself.
      */
-    static void limit(SsfTransmitterEndpoints endpoints, SsfTransmitterConfig config) {
+    static void applyDefaults(SsfTransmitterEndpoints endpoints, SsfTransmitterConfig config) {
         try {
             endpoints.setDefaultMaxRequestSize(Math.toIntExact(config.endpoints().maxRequestSize().asLongValue()));
         } catch (IllegalArgumentException | ArithmeticException e) {
             throw new ConfigurationException(PREFIX + "endpoints.max-request-size: " + e.getMessage(), e);
         }
+        endpoints.setDefaultCorsEnabled(config.endpoints().cors().enabled());
     }
 
     // ---- receivers

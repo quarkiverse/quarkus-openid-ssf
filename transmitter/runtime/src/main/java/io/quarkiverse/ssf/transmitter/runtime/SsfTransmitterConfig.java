@@ -462,6 +462,24 @@ public interface SsfTransmitterConfig {
          */
         @WithDefault("256K")
         MemorySize maxRequestSize();
+
+        /**
+         * Cross-Origin Resource Sharing for the public documents of the transmitter.
+         */
+        Cors cors();
+    }
+
+    interface Cors {
+
+        /**
+         * Whether the metadata and the JWK Set may be read from a page of another origin:
+         * they are answered with {@code Access-Control-Allow-Origin: *}, and a preflight
+         * request for them is answered. The endpoints a receiver authenticates for never
+         * permit it. The CORS filter of the application ({@code quarkus.http.cors}) is not
+         * asked about the endpoints of a transmitter, with either setting.
+         */
+        @WithDefault("true")
+        boolean enabled();
     }
 
     interface Push {

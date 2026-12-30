@@ -58,7 +58,7 @@ public class SsfTransmitterLifecycle {
         }
         List<String> issuers = transmitters.get().all().map(SsfTransmitter::getIssuer).sorted().toList();
         SsfTransmitterEndpoints served = endpoints.get();
-        SsfTransmitterProducers.limit(served, config);
+        SsfTransmitterProducers.applyDefaults(served, config);
         route.serve(served);
         LOG.infof("SSF transmitters in service: %s", issuers);
     }
