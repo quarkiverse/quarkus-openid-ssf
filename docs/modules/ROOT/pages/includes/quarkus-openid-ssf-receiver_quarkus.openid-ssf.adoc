@@ -7,36 +7,6 @@ h|[.header-title]##Configuration property##
 h|Type
 h|Default
 
-a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family[`quarkus.openid-ssf.event-families."family"`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.openid-ssf.event-families."family"+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Families of event types of the application, or of a profile that is still a draft, by the name they are referred to with: what the URIs of their event types start with, ending in `/` or `:`.
-
-```
-quarkus.openid-ssf.event-families.acme=https://events.acme.example/
-  quarkus.openid-ssf.event-families.wise=https://schemas.openid.net/secevent/wise/event-type/
-```
-
-
-
-A family that is named here can be named where `caep`, `risc`, `scim` and `ssf` can, in `quarkus.openid-ssf.receiver.set-validation.event-max-age` for instance. The name or the namespace of another family, or a name that is an alias of an event type, fails the start.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY_+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY_+++`
-endif::add-copy-button-to-env-var[]
---
-|Map<String,String>
-|
-
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-aliases-alias]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-aliases-alias[`quarkus.openid-ssf.event-aliases."alias"`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.event-aliases."alias"+++[]
@@ -516,6 +486,69 @@ endif::add-copy-button-to-env-var[]
 --
 |int
 |`+++100+++`
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family[`quarkus.openid-ssf.event-families."family"`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.event-families."family"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+What the URIs of the event types of the family start with, ending in `/` or `:`, as the value of the family itself.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY_+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family-namespace]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family-namespace[`quarkus.openid-ssf.event-families."family".namespace`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.event-families."family".namespace+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+What the URIs of the event types of the family start with, ending in `/` or `:`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY__NAMESPACE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY__NAMESPACE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family-event-types]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-event-families-family-event-types[`quarkus.openid-ssf.event-families."family".event-types`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.event-families."family".event-types+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The event types of the family, each by what follows the namespace in its URI, `workload-disabled` for instance. Each gets an alias, the name of the family and its own in Pascal case (`WiseWorkloadDisabled`), and all of them are named together by the name of the family where event types are listed.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY__EVENT_TYPES+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_EVENT_FAMILIES__FAMILY__EVENT_TYPES+++`
+endif::add-copy-button-to-env-var[]
+--
+|list of string
+|
 
 h|[[quarkus-openid-ssf-receiver_section_quarkus-openid-ssf-receiver]] [.section-name.section-level0]##link:#quarkus-openid-ssf-receiver_section_quarkus-openid-ssf-receiver[The transmitters this receiver gets events from]##
 h|Type

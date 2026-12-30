@@ -49,6 +49,9 @@ public class EventFamiliesTest {
             .overrideConfigKey("quarkus.openid-ssf.receiver.transmitter-access-token", TestTransmitter.ACCESS_TOKEN)
             .overrideConfigKey("quarkus.openid-ssf.event-families.acme", NAMESPACE)
             .overrideConfigKey("quarkus.openid-ssf.event-aliases.AcmeLogin", NAMESPACE + "login")
+            // a family that names its event types: each gets an alias, and the family stands for them
+            .overrideConfigKey("quarkus.openid-ssf.event-families.shop.namespace", "https://events.shop.example/")
+            .overrideConfigKey("quarkus.openid-ssf.event-families.shop.event-types", "order-placed,order-cancelled")
             // the place of the aliases until 0.10.0, which still holds
             .overrideConfigKey("quarkus.openid-ssf.receiver.event-aliases.AcmeLogout", NAMESPACE + "logout")
             .overrideConfigKey("quarkus.openid-ssf.receiver.set-validation.max-age", "1h")
@@ -76,6 +79,16 @@ public class EventFamiliesTest {
         assertEquals(acme, SsfEventFamily.of(NAMESPACE + "login"));
         assertEquals(List.of(NAMESPACE + "login", NAMESPACE + "logout"), SsfEventTypes.eventTypes(acme));
         assertEquals(NAMESPACE + "logout", SsfEventTypes.resolve("AcmeLogout"));
+    }
+
+    @Test
+    @DisplayName("A family with event-types gives each an alias and stands for all of them in a list")
+    void eventTypesOfTheFamily() {
+        assertEquals("https://events.shop.example/order-placed", SsfEventTypes.resolve("ShopOrderPlaced"));
+        // the event types of a registered family come sorted
+        assertEquals(List.of("https://events.shop.example/order-cancelled", "https://events.shop.example/order-placed",
+                SsfEventTypes.resolve("CaepSessionRevoked")),
+                SsfEventTypes.resolveAll(List.of("shop", "CaepSessionRevoked")));
     }
 
     @Test
