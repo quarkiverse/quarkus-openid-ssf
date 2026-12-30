@@ -147,10 +147,17 @@ public class SsfTransmitterProducers {
             LOG.warnf("The SSF transmitter pushes SETs without TLS to %s (%sinsecure-push-endpoint-urls), which is for "
                     + "development only", insecure, PREFIX);
         }
+        if (!config.subjectManagementEnabled() && config.defaultSubjects() != SsfTransmitterConfig.DefaultSubjects.ALL) {
+            // not refused: the application may register the subjects of the streams itself
+            LOG.warnf("%1$ssubject-management-enabled=false with %1$sdefault-subjects=NONE: no receiver can add a "
+                    + "subject, so a stream gets events only of the subjects the application registers for it "
+                    + "itself, and none until it does", PREFIX);
+        }
         try {
             return settings.deliveryMethods(config.deliveryMethods())
                     .profiles(config.profiles())
                     .defaultSubjects(config.defaultSubjects().name())
+                    .subjectManagementEnabled(config.subjectManagementEnabled())
                     .authorizationSchemes(config.authorizationSchemes())
                     .maxPollEvents(config.maxPollEvents())
                     .maxSetSize(Math.toIntExact(config.maxSetSize().asLongValue()))

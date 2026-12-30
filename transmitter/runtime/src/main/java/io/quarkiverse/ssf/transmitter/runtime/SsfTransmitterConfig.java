@@ -85,6 +85,15 @@ public interface SsfTransmitterConfig {
     DefaultSubjects defaultSubjects();
 
     /**
+     * Whether receivers add subjects to their streams and remove them. With {@code false}
+     * the transmitter has no Add Subject and no Remove Subject Endpoint and its metadata
+     * names none. With {@code default-subjects=NONE} a stream then gets the events of the
+     * subjects the application registers for it itself only.
+     */
+    @WithDefault("true")
+    boolean subjectManagementEnabled();
+
+    /**
      * Whether a {@code uri} subject without a path that a receiver added or removed, such
      * as {@code wimse://trust.example.com}, stands for every {@code uri} subject under it.
      */
