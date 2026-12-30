@@ -42,8 +42,9 @@ final class JdbcSsfStores {
         return null;
     }
 
-    static SsfJdbcOperations operations(InjectableInstance<DataSource> dataSource) {
-        return new DataSourceSsfJdbcOperations(dataSource.get());
+    /** The default datasource, under the name {@code jdbc.database} gives its database, if any. */
+    static SsfJdbcOperations operations(InjectableInstance<DataSource> dataSource, SsfReceiverConfig.Jdbc jdbc) {
+        return new DataSourceSsfJdbcOperations(dataSource.get()).withDatabase(jdbc.database().orElse(null));
     }
 
     /**

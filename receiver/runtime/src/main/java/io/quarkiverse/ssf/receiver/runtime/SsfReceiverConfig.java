@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.easyssf.core.jdbc.SsfJdbcDatabase;
 import org.easyssf.receiver.jdbc.JdbcSsfSchema;
 import org.easyssf.receiver.transmitter.SsfTransmitter;
 
@@ -253,6 +254,15 @@ public interface SsfReceiverConfig {
          */
         @WithDefault("true")
         boolean enabled();
+
+        /**
+         * The database to take the one of the datasource for, where it is compatible with
+         * another and its JDBC driver reports a name of its own: {@code postgresql},
+         * {@code mysql}, {@code mariadb}, {@code oracle}, {@code sqlserver} or {@code h2}.
+         * The tables and statements are the ones of that database. By default the one the
+         * driver names.
+         */
+        Optional<SsfJdbcDatabase> database();
 
         /**
          * Whether the tables are created at startup if they do not exist, and columns a

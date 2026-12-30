@@ -391,6 +391,27 @@ endif::add-copy-button-to-env-var[]
 |boolean
 |`+++true+++`
 
+a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-database]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-database[`quarkus.openid-ssf.receiver.jdbc.database`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.database+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The database to take the one of the datasource for, where it is compatible with another and its JDBC driver reports a name of its own: `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlserver` or `h2`. The tables and statements are the ones of that database. By default the one the driver names.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_DATABASE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_OPENID_SSF_RECEIVER_JDBC_DATABASE+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`h2`, `postgresql`, `mysql`, `mariadb`, `oracle`, `sqlserver`
+|
+
 a| [[quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-initialize-schema]] [.property-path]##link:#quarkus-openid-ssf-receiver_quarkus-openid-ssf-receiver-jdbc-initialize-schema[`quarkus.openid-ssf.receiver.jdbc.initialize-schema`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.openid-ssf.receiver.jdbc.initialize-schema+++[]

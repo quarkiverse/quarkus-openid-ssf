@@ -56,6 +56,8 @@ public class JdbcDedupStoreTest {
             .overrideConfigKey("quarkus.datasource.db-kind", "h2")
             .overrideConfigKey("quarkus.datasource.jdbc.url", "jdbc:h2:mem:ssf;DB_CLOSE_DELAY=-1")
             .overrideConfigKey("quarkus.openid-ssf.receiver.jdbc.table-prefix", "TEST_")
+            // named as what it is: the property is for a database whose driver reports another name
+            .overrideConfigKey("quarkus.openid-ssf.receiver.jdbc.database", "h2")
             .overrideConfigKey("quarkus.openid-ssf.receiver.jdbc.cleanup-interval", "1s")
             .overrideConfigKey("quarkus.openid-ssf.receiver.dedup.lease", "1s")
             .overrideConfigKey("quarkus.openid-ssf.receiver.transmitter-issuer",

@@ -58,7 +58,7 @@ public class JdbcSsfJtiDedupStoreProducer {
         }
         String tablePrefix = jdbc.tablePrefix();
         String table = JdbcSsfSchema.processedSetTable(tablePrefix);
-        SsfJdbcOperations operations = JdbcSsfStores.operations(dataSource);
+        SsfJdbcOperations operations = JdbcSsfStores.operations(dataSource, jdbc);
         JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createProcessedSetTable(tablePrefix),
                 JdbcSsfSchema.processedSetUpgrades(tablePrefix), JdbcSsfStores.prepareSchema(operations, jdbc),
                 JdbcSsfStores.SCHEMA_HINT);
