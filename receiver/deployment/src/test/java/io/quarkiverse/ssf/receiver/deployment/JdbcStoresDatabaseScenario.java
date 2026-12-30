@@ -53,7 +53,10 @@ abstract class JdbcStoresDatabaseScenario {
     /** The receiver on the database of the Dev Services of a {@code db-kind}, from a given image. */
     static QuarkusUnitTest on(String dbKind, String image) {
         return new QuarkusUnitTest()
-                .setArchiveProducer(() -> TestTransmitters.archive(JdbcStoresDatabaseScenario.class, CountingHandler.class))
+                // the image of SQL Server is started only where its license was accepted, in a file
+                // the Dev Services look for in the application
+                .setArchiveProducer(() -> TestTransmitters.archive(JdbcStoresDatabaseScenario.class, CountingHandler.class)
+                        .addAsResource("container-license-acceptance.txt"))
                 .setBeforeAllCustomizer(
                         () -> TestTransmitters.addPushStream(TestTransmitters.DEFAULT, TestTransmitters.start()))
                 .setAfterAllCustomizer(TestTransmitters::stop)
@@ -89,6 +92,14 @@ abstract class JdbcStoresDatabaseScenario {
     /** @return what the JDBC driver says the database is, as easyssf picks its scripts by */
     abstract String productName();
 
+    /**
+     * @return what a column keeps for an identifier (issuer, {@code jti}): the identifier
+     *         itself, but on SQL Server, where easyssf writes it with a character behind it
+     */
+    String stored(String identifier) {
+        return identifier;
+    }
+
     @BeforeAll
     static void registerSeceventEncoder() {
         RestAssured.config = RestAssured.config().encoderConfig(
@@ -113,7 +124,7 @@ abstract class JdbcStoresDatabaseScenario {
                     .then().statusCode(202);
         }
         assertEquals(1, counting.invocations.get());
-        assertEquals(1, count("TEST_PROCESSED_SET WHERE JTI = '" + jti + "'"), "the SET is in the table");
+        assertEquals(1, count("TEST_PROCESSED_SET WHERE JTI = '" + stored(jti) + "'"), "the SET is in the table");
     }
 
     @Test
@@ -140,7 +151,7 @@ abstract class JdbcStoresDatabaseScenario {
         ackStore.record(issuer, SsfPendingAck.ack("jti-1"));
         ackStore.record(issuer, SsfPendingAck.error("jti-2", "invalid_request", "not for this receiver"));
         assertEquals(2, ackStore.size(issuer));
-        assertEquals(2, count("TEST_POLL_ACK WHERE ISSUER = '" + issuer + "'"));
+        assertEquals(2, count("TEST_POLL_ACK WHERE ISSUER = '" + stored(issuer) + "'"));
         List<SsfPendingAck> pending = ackStore.pending(issuer, 10);
         assertEquals(2, pending.size());
         assertTrue(pending.stream().anyMatch(ack -> ack.isError() && "jti-2".equals(ack.jti())), pending.toString());
