@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import jakarta.inject.Singleton;
 
 import org.easyssf.core.http.JdkSsfHttpClient;
 import org.easyssf.core.http.SsfHttpClient;
+import org.easyssf.core.support.SsfUris;
 import org.easyssf.transmitter.SsfTransmitter;
 import org.easyssf.transmitter.SsfTransmitterCustomizer;
 import org.easyssf.transmitter.auth.SsfReceiverAuthenticator;
@@ -142,7 +144,7 @@ public class SsfTransmitterProducers {
         }
         if (!insecure.isEmpty()) {
             LOG.warnf("The SSF transmitter pushes SETs without TLS to %s (%sinsecure-push-endpoint-urls), which is for "
-                    + "development only", insecure, PREFIX);
+                    + "development only", shown(insecure), PREFIX);
         }
         if (!config.subjectManagementEnabled() && config.defaultSubjects() != SsfTransmitterConfig.DefaultSubjects.ALL) {
             // not refused: the application may register the subjects of the streams itself
@@ -313,7 +315,8 @@ public class SsfTransmitterProducers {
         customizers.forEach(customizer -> customizer.customize(builder));
         try {
             SsfTransmitter transmitter = builder.build();
-            LOG.infof("SSF transmitter %s delivers by %s", settings.issuer(), settings.deliveryMethods());
+            LOG.infof("SSF transmitter %s delivers by %s", SsfUris.forMessage(settings.issuer()),
+                    settings.deliveryMethods());
             return transmitter;
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new ConfigurationException("quarkus.openid-ssf.transmitter: " + e.getMessage(), e);
@@ -358,6 +361,11 @@ public class SsfTransmitterProducers {
                 resolver.isResolvable() ? resolver.get() : transmitters, authenticator);
         applyDefaults(endpoints, config);
         return endpoints;
+    }
+
+    /** URLs of the configuration as a log may have them: without query, fragment and user information. */
+    private static List<String> shown(Collection<String> urls) {
+        return urls.stream().map(SsfUris::forMessage).toList();
     }
 
     /**
@@ -442,7 +450,7 @@ public class SsfTransmitterProducers {
         List<String> insecureUrls = oauth2.insecureUrls().orElse(List.of());
         if (!insecureUrls.isEmpty()) {
             LOG.warnf("The SSF transmitter calls authorization servers without TLS at %s (%soauth2.insecure-urls), "
-                    + "which is for development only", insecureUrls, PREFIX);
+                    + "which is for development only", shown(insecureUrls), PREFIX);
         }
         try {
             return SsfOAuth2Settings.builder()
@@ -624,8 +632,9 @@ public class SsfTransmitterProducers {
             case METADATA_URI, JWK_SET_URI, INTROSPECTION_URI -> " (" + PREFIX + "oauth2.insecure-urls)";
             default -> "";
         };
-        // the value that was refused, where easyssf says it: the issuer of a receiver
-        String value = (e.value() != null) ? "=" + e.value() : "";
+        // the value that was refused, where easyssf says it: the issuer of a receiver, without a
+        // query, which may hold a secret
+        String value = (e.value() != null) ? "=" + SsfUris.forMessage(e.value()) : "";
         return new ConfigurationException(property + value + ": " + e.getMessage() + hint, e);
     }
 

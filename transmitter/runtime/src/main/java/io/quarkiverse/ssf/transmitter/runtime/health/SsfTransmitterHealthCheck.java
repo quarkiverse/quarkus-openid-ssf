@@ -6,6 +6,7 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import org.easyssf.core.support.SsfUris;
 import org.easyssf.transmitter.outbox.SsfOutboxHealth;
 import org.easyssf.transmitter.outbox.SsfOutboxStore;
 import org.eclipse.microprofile.health.HealthCheck;
@@ -50,7 +51,7 @@ public class SsfTransmitterHealthCheck implements HealthCheck {
         }
         Optional<RuntimeException> failure = health.failure();
         HealthCheckResponseBuilder response = HealthCheckResponse.named("SSF transmitter").status(failure.isEmpty());
-        config.issuer().ifPresent(issuer -> response.withData("issuer", issuer));
+        config.issuer().ifPresent(issuer -> response.withData("issuer", SsfUris.forMessage(issuer)));
         failure.ifPresent(error -> response.withData("outboxError", String.valueOf(error.getMessage())));
         return response.build();
     }
