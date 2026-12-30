@@ -180,7 +180,9 @@ public class JdbcSsfTransmitterStoresProducer {
             LOG.debug("The state of the SSF transmitter is kept in memory, no default datasource is configured");
             return null;
         }
-        SsfJdbcOperations operations = new DataSourceSsfJdbcOperations(dataSource.get());
+        // under the name jdbc.database gives the database, where it is to be taken for another one
+        SsfJdbcOperations operations = new DataSourceSsfJdbcOperations(dataSource.get())
+                .withDatabase(jdbc.database().orElse(null));
         String tablePrefix = jdbc.tablePrefix();
         List<SsfJdbcMigrator.Migration> applied;
         try {

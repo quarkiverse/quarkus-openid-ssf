@@ -9,6 +9,7 @@ import java.util.Set;
 
 import org.easyssf.core.SsfDeliveryMethod;
 import org.easyssf.core.SsfProfile;
+import org.easyssf.core.jdbc.SsfJdbcDatabase;
 import org.easyssf.core.stream.SsfStreamState;
 import org.easyssf.transmitter.auth.SsfReceiverAccess;
 import org.easyssf.transmitter.auth.oauth2.HttpSsfTokenIntrospector;
@@ -486,6 +487,15 @@ public interface SsfTransmitterConfig {
          */
         @WithDefault("true")
         boolean enabled();
+
+        /**
+         * The database to take the one of the datasource for, where it is compatible with
+         * another and its JDBC driver reports a name of its own: {@code postgresql},
+         * {@code mysql}, {@code mariadb}, {@code oracle}, {@code sqlserver} or {@code h2}.
+         * The tables and statements are the ones of that database. By default the one the
+         * driver names.
+         */
+        Optional<SsfJdbcDatabase> database();
 
         /**
          * Whether the tables are created and migrated at startup. With {@code false}
