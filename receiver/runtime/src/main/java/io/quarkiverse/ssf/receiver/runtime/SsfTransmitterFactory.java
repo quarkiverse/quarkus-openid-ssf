@@ -13,6 +13,7 @@ import org.easyssf.core.SsfDeliveryMethod;
 import org.easyssf.core.http.SsfHttpClient;
 import org.easyssf.core.stream.SsfStreamConfiguration;
 import org.easyssf.core.stream.SsfStreamRequest;
+import org.easyssf.core.support.SsfUris;
 import org.easyssf.receiver.metrics.SsfReceiverMetrics;
 import org.easyssf.receiver.poll.SsfPollAckStore;
 import org.easyssf.receiver.poll.SsfPoller;
@@ -82,13 +83,15 @@ public final class SsfTransmitterFactory {
             throw new ConfigurationException(prefix(name) + "transmitter-issuer: " + e.getMessage(), e);
         }
         LOG.infof("SSF transmitter %s: metadata is resolved from %s", describe(name, issuer),
-                resolver.getMetadataUris());
+                resolver.getMetadataUris().stream().map(SsfUris::forMessage).toList());
         if (config.allowInsecureHttp()) {
-            List<URI> insecure = Stream
+            // without a query, which may hold a secret and has no place in a log
+            List<String> insecure = Stream
                     .concat(Stream.of(URI.create(issuer), config.transmitterJwksUrl().orElse(null)),
                             resolver.getMetadataUris().stream())
                     .filter(uri -> uri != null && SsfTransmitterUriPolicy.isInsecure(uri)
                             && !SsfTransmitterUriPolicy.isLoopback(uri))
+                    .map(SsfUris::forMessage)
                     .toList();
             LOG.warnf("%sallow-insecure-http is on, the SSF transmitter %s is used without TLS. For development only%s",
                     prefix(name), describe(name, issuer), insecure.isEmpty() ? "." : ": " + insecure);
@@ -496,6 +499,7 @@ public final class SsfTransmitterFactory {
     }
 
     static String describe(String name, String issuer) {
-        return SsfTransmitter.DEFAULT_NAME.equals(name) ? issuer : "'" + name + "' (" + issuer + ")";
+        String shown = SsfUris.forMessage(issuer);
+        return SsfTransmitter.DEFAULT_NAME.equals(name) ? shown : "'" + name + "' (" + shown + ")";
     }
 }

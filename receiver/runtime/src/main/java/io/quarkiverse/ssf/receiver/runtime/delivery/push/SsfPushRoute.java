@@ -12,6 +12,7 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.interceptor.Interceptor;
 
+import org.easyssf.core.support.SsfUris;
 import org.easyssf.receiver.push.SsfPushHandler;
 import org.easyssf.receiver.push.SsfPushResponse;
 import org.easyssf.receiver.transmitter.SsfTransmitters;
@@ -140,7 +141,8 @@ public class SsfPushRoute {
         if (!deliveryEndpointUrl.getPath().endsWith(expected)) {
             LOG.warnf("The push delivery endpoint URL of the SSF transmitter '%s', %s, does not end with %s, the path "
                     + "of the push endpoint of that transmitter. The shared endpoint at %s is switched off "
-                    + "(quarkus.openid-ssf.receiver.push.endpoints).", name, deliveryEndpointUrl, expected, path);
+                    + "(quarkus.openid-ssf.receiver.push.endpoints).", name, SsfUris.forMessage(deliveryEndpointUrl), expected,
+                    path);
         }
     }
 

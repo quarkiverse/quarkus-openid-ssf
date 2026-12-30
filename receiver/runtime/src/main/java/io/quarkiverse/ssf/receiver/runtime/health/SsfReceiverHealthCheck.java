@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 import org.easyssf.core.metadata.SsfTransmitterMetadata;
+import org.easyssf.core.support.SsfUris;
 import org.easyssf.receiver.poll.SsfPoller;
 import org.easyssf.receiver.stream.SsfStreamRegistrar;
 import org.easyssf.receiver.transmitter.SsfTransmitter;
@@ -66,7 +67,7 @@ public class SsfReceiverHealthCheck implements HealthCheck {
 
     private static boolean report(SsfTransmitter transmitter, String prefix, HealthCheckResponseBuilder response) {
         boolean up = true;
-        response.withData(prefix + "transmitter", transmitter.getIssuer());
+        response.withData(prefix + "transmitter", SsfUris.forMessage(transmitter.getIssuer()));
         response.withData(prefix + "delivery", (transmitter.getPoller() != null) ? "poll" : "push");
         SsfTransmitterMetadata metadata = transmitter.getMetadataResolver().getResolvedMetadata().orElse(null);
         response.withData(prefix + "metadata", (metadata != null) ? "resolved" : "not retrieved yet");
