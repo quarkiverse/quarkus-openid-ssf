@@ -59,7 +59,8 @@ public class JdbcSsfJtiDedupStoreProducer {
         String tablePrefix = jdbc.tablePrefix();
         String table = JdbcSsfSchema.processedSetTable(tablePrefix);
         SsfJdbcOperations operations = JdbcSsfStores.operations(dataSource, jdbc);
-        JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createProcessedSetTable(tablePrefix),
+        JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createProcessedSetTable(tablePrefix,
+                operations.databaseProductName()),
                 JdbcSsfSchema.processedSetUpgrades(tablePrefix), JdbcSsfStores.prepareSchema(operations, jdbc),
                 JdbcSsfStores.SCHEMA_HINT);
         JdbcSsfJtiDedupStore store = new JdbcSsfJtiDedupStore(operations, tablePrefix);

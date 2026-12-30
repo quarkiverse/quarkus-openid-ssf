@@ -50,7 +50,8 @@ public class JdbcSsfPollAckStoreProducer {
         String tablePrefix = jdbc.tablePrefix();
         String table = JdbcSsfSchema.pollAckTable(tablePrefix);
         SsfJdbcOperations operations = JdbcSsfStores.operations(dataSource, jdbc);
-        JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createPollAckTable(tablePrefix),
+        JdbcSsfSchema.prepareTable(operations, table, JdbcSsfSchema.createPollAckTable(tablePrefix,
+                operations.databaseProductName()),
                 JdbcSsfStores.prepareSchema(operations, jdbc), JdbcSsfStores.SCHEMA_HINT);
         JdbcSsfPollAckStore store = new JdbcSsfPollAckStore(operations, tablePrefix);
         store.setRetention(jdbc.ackRetention());
