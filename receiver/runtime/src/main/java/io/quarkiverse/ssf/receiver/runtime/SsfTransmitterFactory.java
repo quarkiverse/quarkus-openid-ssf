@@ -452,6 +452,11 @@ public final class SsfTransmitterFactory {
                 .orElseThrow(() -> new ConfigurationException(prefix(name)
                         + "push.delivery-endpoint-url: a stream managed by the receiver needs the URL under which "
                         + "the transmitter reaches the push endpoint of this application"));
+        if (deliveryEndpointUrl.getRawUserInfo() != null) {
+            // easyssf refuses it without the property, and the value is not shown: it holds a password
+            throw new ConfigurationException(prefix(name) + "push.delivery-endpoint-url: must not have user "
+                    + "information; a push is authorized with " + prefix(name) + "push.expected-auth-header");
+        }
         return SsfStreamRequest.push(deliveryEndpointUrl,
                 config.push().expectedAuthHeader().filter(header -> !header.isBlank()).orElse(null),
                 eventsRequested, description);
