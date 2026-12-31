@@ -4,6 +4,7 @@ import java.time.Duration;
 
 import org.easyssf.receiver.transmitter.SsfTransmitterTokenProvider;
 import org.easyssf.receiver.transmitter.SsfTransmitterUnavailableException;
+import org.jboss.logging.Logger;
 
 import io.quarkus.oidc.client.OidcClient;
 import io.quarkus.oidc.client.Tokens;
@@ -15,6 +16,8 @@ import io.quarkus.oidc.client.Tokens;
  * {@code client} (client credentials) grant.
  */
 public final class OidcTransmitterTokenProvider implements SsfTransmitterTokenProvider {
+
+    private static final Logger LOG = Logger.getLogger(OidcTransmitterTokenProvider.class);
 
     private final OidcClient oidcClient;
 
@@ -34,32 +37,18 @@ public final class OidcTransmitterTokenProvider implements SsfTransmitterTokenPr
             Tokens tokens = oidcClient.getTokens().await().atMost(timeout);
             return (tokens != null) ? tokens.getAccessToken() : null;
         } catch (RuntimeException e) {
-            throw new SsfTransmitterUnavailableException(
-                    "Could not obtain an access token from the OIDC client '" + clientName + "': " + summarize(e), e);
+            // by its type: the words are those of the OIDC client, which may quote the token endpoint or
+            // the answer of the authorization server. Logged here, as easyssf says of the provider of an
+            // integration no more than the type of what it threw
+            String reason = "Could not obtain an access token from the OIDC client '" + clientName + "': "
+                    + e.getClass().getName();
+            LOG.warn(reason);
+            throw new SsfTransmitterUnavailableException(reason, e);
         }
     }
 
     @Override
     public String toString() {
         return "OidcTransmitterTokenProvider(" + clientName + ")";
-    }
-
-    /**
-     * One line of an exception. Some auth server failure modes (a proxy returning an HTML
-     * error page) put the entire body in the message.
-     */
-    private static String summarize(Throwable t) {
-        String msg = t.getMessage();
-        if (msg == null || msg.isBlank()) {
-            return t.getClass().getSimpleName();
-        }
-        int newline = msg.indexOf('\n');
-        if (newline >= 0) {
-            msg = msg.substring(0, newline);
-        }
-        if (msg.length() > 200) {
-            msg = msg.substring(0, 200) + "...";
-        }
-        return t.getClass().getSimpleName() + ": " + msg.trim();
     }
 }
