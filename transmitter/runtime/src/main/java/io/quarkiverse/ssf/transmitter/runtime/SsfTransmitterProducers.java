@@ -2,6 +2,7 @@ package io.quarkiverse.ssf.transmitter.runtime;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -133,8 +134,12 @@ public class SsfTransmitterProducers {
         try {
             settings = SsfTransmitterSettings.builder(issuer);
         } catch (IllegalArgumentException e) {
-            // the message of a URL that cannot be parsed quotes it, with a query it may have
-            throw new ConfigurationException(PREFIX + "issuer: " + SsfUris.withoutUrlSecrets(e.getMessage()), e);
+            // not the message of the parser for an issuer that is no URL, nor the parser's exception as the
+            // cause: both quote the issuer, with a query it may have
+            if (e.getCause() instanceof URISyntaxException) {
+                throw new ConfigurationException(PREFIX + "issuer: the issuer is no URL");
+            }
+            throw new ConfigurationException(PREFIX + "issuer: " + e.getMessage(), e);
         }
         try {
             config.eventsSupported().filter(events -> !events.isEmpty()).ifPresent(settings::eventsSupported);

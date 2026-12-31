@@ -52,7 +52,9 @@ public class SsfTransmitterHealthCheck implements HealthCheck {
         Optional<RuntimeException> failure = health.failure();
         HealthCheckResponseBuilder response = HealthCheckResponse.named("SSF transmitter").status(failure.isEmpty());
         config.issuer().ifPresent(issuer -> response.withData("issuer", SsfUris.forMessage(issuer)));
-        failure.ifPresent(error -> response.withData("outboxError", String.valueOf(error.getMessage())));
+        // by its type, whatever it is: a store quotes what the database said, and the store may be one of
+        // the application, with words of its own
+        failure.ifPresent(error -> response.withData("outboxError", error.getClass().getName()));
         return response.build();
     }
 }
