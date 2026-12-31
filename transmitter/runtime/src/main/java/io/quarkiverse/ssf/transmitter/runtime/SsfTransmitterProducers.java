@@ -133,9 +133,15 @@ public class SsfTransmitterProducers {
         try {
             settings = SsfTransmitterSettings.builder(issuer);
         } catch (IllegalArgumentException e) {
-            throw new ConfigurationException(PREFIX + "issuer: " + e.getMessage(), e);
+            // the message of a URL that cannot be parsed quotes it, with a query it may have
+            throw new ConfigurationException(PREFIX + "issuer: " + SsfUris.withoutUrlSecrets(e.getMessage()), e);
         }
-        config.eventsSupported().filter(events -> !events.isEmpty()).ifPresent(settings::eventsSupported);
+        try {
+            config.eventsSupported().filter(events -> !events.isEmpty()).ifPresent(settings::eventsSupported);
+        } catch (IllegalArgumentException e) {
+            // a name that is no event type, alias or family
+            throw new ConfigurationException(PREFIX + "events-supported: " + e.getMessage(), e);
+        }
         List<String> insecure = config.insecurePushEndpointUrls().orElse(List.of());
         try {
             settings.insecurePushEndpointPatterns(insecure);
