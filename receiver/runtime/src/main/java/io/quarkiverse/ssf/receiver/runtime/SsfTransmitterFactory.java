@@ -228,7 +228,9 @@ public final class SsfTransmitterFactory {
             // endpoint is held to the policy of the endpoints the access token goes to
             uriPolicy(config).checkEndpoint(tokenEndpoint, "The token endpoint");
         } catch (IllegalArgumentException e) {
-            throw new ConfigurationException(prefix(name) + "oauth2.token-endpoint: " + e.getMessage(), e);
+            // easyssf names no URL in what it refuses; this one is of the configuration
+            throw new ConfigurationException(prefix(name) + "oauth2.token-endpoint=" + SsfUris.forMessage(tokenEndpoint)
+                    + ": " + e.getMessage(), e);
         }
         SsfTransmitterConfig.ClientAuthMethod method = oauth2.clientAuthMethod();
         String clientId = oauth2.clientId().filter(s -> !s.isBlank()).orElse(null);
@@ -462,7 +464,8 @@ public final class SsfTransmitterFactory {
             try {
                 uriPolicy(config).checkEndpoint(configured, "The poll endpoint");
             } catch (IllegalArgumentException e) {
-                throw new ConfigurationException(prefix(name) + "poll.endpoint-url: " + e.getMessage(), e);
+                throw new ConfigurationException(prefix(name) + "poll.endpoint-url=" + SsfUris.forMessage(configured)
+                        + ": " + e.getMessage(), e);
             }
             return () -> configured;
         }
@@ -484,7 +487,8 @@ public final class SsfTransmitterFactory {
             try {
                 uriPolicy(config).checkEndpoint(configured, "The JWK Set URL");
             } catch (IllegalArgumentException e) {
-                throw new ConfigurationException(prefix(name) + "transmitter-jwks-url: " + e.getMessage(), e);
+                throw new ConfigurationException(prefix(name) + "transmitter-jwks-url="
+                        + SsfUris.forMessage(configured) + ": " + e.getMessage(), e);
             }
             return configured::toString;
         }

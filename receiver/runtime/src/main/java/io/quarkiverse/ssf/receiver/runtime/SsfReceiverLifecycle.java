@@ -6,6 +6,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
+import org.easyssf.core.support.SsfUris;
 import org.easyssf.receiver.jdbc.JdbcSsfStoreCleanup;
 import org.easyssf.receiver.transmitter.SsfTransmitter;
 import org.easyssf.receiver.transmitter.SsfTransmitters;
@@ -102,8 +103,10 @@ public class SsfReceiverLifecycle {
             try {
                 transmitter.getMetadataResolver().resolve();
             } catch (RuntimeException e) {
-                LOG.warnf("SSF transmitter %s: %s (retried when the first SET arrives)", transmitter, e.getMessage());
-                LOG.debugf(e, "Cause of the failed SSF metadata retrieval");
+                // what easyssf says itself, or the type of the exception: the message of an HTTP client may
+                // quote the URL it called, and so may a cause that is logged with its stack trace
+                LOG.warnf("SSF transmitter %s: %s (retried when the first SET arrives)", transmitter,
+                        SsfUris.reasonOf(e));
             }
         });
     }

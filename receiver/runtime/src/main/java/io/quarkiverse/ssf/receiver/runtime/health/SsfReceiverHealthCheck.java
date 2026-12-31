@@ -104,7 +104,9 @@ public class SsfReceiverHealthCheck implements HealthCheck {
                 response.withData(prefix + "pendingAcks", poller.getPendingAckCount());
             } catch (RuntimeException e) {
                 // a JDBC store that cannot be read: the poll itself will report it
-                response.withData(prefix + "pendingAcksError", String.valueOf(e.getMessage()));
+                // by its type, whatever it is: a store quotes what the database said, a key that names the
+                // poll endpoint, and the store may be one of the application, with words of its own
+                response.withData(prefix + "pendingAcksError", e.getClass().getName());
             }
             up &= error == null;
         }

@@ -45,6 +45,7 @@ public class MaxResponseSizeTest {
         assertEquals(64, ((JdkSsfHttpClient) httpClient).getMaxResponseSize());
         URI jwks = URI.create(TestTransmitters.current().jwksUri());
         IOException e = assertThrows(IOException.class, () -> httpClient.execute(SsfHttpRequest.get(jwks)));
-        assertThat(e.getMessage(), containsString(jwks.toString()));
+        // said without the URL, which is one of the transmitter and may hold a secret
+        assertThat(e.getMessage(), containsString("larger than the 64 bytes accepted"));
     }
 }
